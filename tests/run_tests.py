@@ -644,6 +644,200 @@ def rules_guide_text_is_intact(b):
         assert s in text, s
 
 
+# ---------- keeping saved games safe ----------
+CLIP = ("Object.defineProperty(navigator,'share',{value:undefined,configurable:true});"
+        "window.__copied=null;Object.defineProperty(navigator,'clipboard',"
+        "{value:{writeText:t=>{window.__copied=t;return Promise.resolve()}},configurable:true});")
+
+
+def _backups(page):
+    return page.evaluate("Object.keys(localStorage).filter(k=>k.startsWith('kabbu.backup.')).sort()"
+                         ".map(k=>localStorage.getItem(k))")
+
+
+@test
+def unreadable_save_is_kept_and_user_is_told(b):
+    raw = '{"players":["A","B"],"rounds":[{"scores":[1],"caller":0}],"started":true}'
+    a = App(b, init_script=f"localStorage.setItem('kabbu.v2', {json.dumps(raw)});")
+    assert a.page.locator("#recoverNote").is_visible()
+    assert _backups(a.page) == [raw]
+    a.page.click("#dismissOld")
+    assert a.page.locator("#recoverNote").is_hidden()
+
+
+@test
+def copy_old_data_button_copies_the_kept_copy(b):
+    raw = "{not json"
+    a = App(b, init_script=CLIP + f"localStorage.setItem('kabbu.v2', {json.dumps(raw)});")
+    a.page.click("#copyOld")
+    assert a.page.evaluate("window.__copied") == raw
+
+
+@test
+def save_from_a_newer_app_is_not_used_or_lost(b):
+    raw = json.dumps({"v": 99, "players": ["A", "B"], "rounds": [], "started": True})
+    a = App(b, init_script=f"localStorage.setItem('kabbu.v2', {json.dumps(raw)});")
+    assert a.page.locator("#setupView.active").count() == 1
+    assert _backups(a.page) == [raw]
+
+
+@test
+def clean_start_and_normal_save_show_no_notice(b):
+    a = App(b)
+    assert a.page.locator("#recoverNote").is_hidden() and _backups(a.page) == []
+    a.start().round([5, 8, 9, 12], caller=0)
+    a.reload()
+    assert a.page.locator("#recoverNote").is_hidden() and a.total(0) == "5"
+
+
+@test
+def only_the_newest_three_backups_are_kept(b):
+    a = App(b)
+    for i in range(5):
+        a.page.evaluate(f"localStorage.setItem('kabbu.v2', '{{bad{i}')")
+        a.page.reload()
+    got = _backups(a.page)
+    assert len(got) == 3 and got[-1] == "{bad4", got
+
+
+@test
+def saves_carry_a_version_number(b):
+    a = App(b).start()
+    a.round([5, 8, 9, 12], caller=0)
+    assert json.loads(a.page.evaluate("localStorage.getItem('kabbu.v2')"))["v"] == 2
+
+
+@test
+def old_save_without_version_still_loads_and_gets_one(b):
+    s = {"players": ["A", "B"], "rounds": [{"scores": [1, 2], "caller": 0}],
+         "target": None, "started": True, "past": []}
+    a = App(b, init_script=f"localStorage.setItem('kabbu.v2', {json.dumps(json.dumps(s))});")
+    assert a.total(0) == "1" and a.page.locator("#recoverNote").is_hidden()
+    a.round([3, 4], caller=0)
+    assert json.loads(a.page.evaluate("localStorage.getItem('kabbu.v2')"))["v"] == 2
+
+
+@test
+def browser_is_asked_to_keep_the_data_once(b):
+    stub = ("window.__persist=0;Object.defineProperty(navigator,'storage',{value:"
+            "{persist:()=>{window.__persist++;return Promise.resolve(true)}},configurable:true});")
+    a = App(b, init_script=stub)
+    assert a.page.evaluate("window.__persist") == 0
+    a.start().round([5, 8, 9, 12], caller=0).round([6, 8, 9, 12], caller=0)
+    assert a.page.evaluate("window.__persist") == 1
+
+
+@test
+def storage_that_fails_gives_a_warning_and_no_crash(b):
+    stub = "Storage.prototype.setItem=function(){throw new Error('full')};"
+    a = App(b, init_script=stub).start()
+    assert "cannot save" in a.page.inner_text("#toast").lower()
+    a.round([5, 8, 9, 12], caller=0)
+    assert not a.errors and a.total(0) == "5"
+
+
+NAMES = ("Zoë <b>", "Ann & Bo", "李", "D'Arcy")
+
+
+def _code_for(b, names=NAMES):
+    a = App(b, init_script=CLIP).start(names=names)
+    a.round([5, 8, 9, 12], caller=0)
+    a.round([20, 8, 9, 12], caller=0)
+    a.more("#backup")
+    a.page.click("#copyCode")
+    code = a.page.evaluate("window.__copied")
+    assert code and code.startswith("KABBU1.")
+    return a, code
+
+
+@test
+def game_code_round_trip_to_a_blank_phone(b):
+    a, code = _code_for(b)
+    want = [a.total(i) for i in range(4)]
+    c = App(b)
+    c.page.click("#restoreSetup")
+    c.page.fill("#codeIn", "my game:\n" + code + "\nthanks")
+    c.page.click("#restoreCode")
+    c.page.wait_for_selector("#boardView.active", state="attached")
+    c.page.click('.tab[data-tab="score"]')
+    assert [c.total(i) for i in range(4)] == want and c.round_label() == "Round 3"
+    assert json.loads(c.page.evaluate("localStorage.getItem('kabbu.v2')"))["players"] == list(NAMES)
+    assert "1 ✓" in c.calls(0) or "1 ✗" in c.calls(0)
+    assert not c.errors
+    c.reload()
+    assert [c.total(i) for i in range(4)] == want
+
+
+@test
+def game_code_keeps_past_games(b):
+    a = App(b, init_script=CLIP).start()
+    a.round([5, 8, 9, 12], caller=0)
+    a.page.once("dialog", lambda d: d.accept())
+    a.more("#finish")
+    a.page.click("#restoreSetup")
+    a.page.click("#copyCode")
+    code = a.page.evaluate("window.__copied")
+    c = App(b)
+    c.page.click("#restoreSetup")
+    c.page.fill("#codeIn", code)
+    c.page.click("#restoreCode")
+    c.page.wait_for_selector("#setupView.active", state="attached")
+    c.page.wait_for_function("document.getElementById('pastCount').textContent.includes('1')")
+    assert "(1)" in c.page.inner_text("#pastCount")
+
+
+@test
+def bad_code_shows_an_error_and_changes_nothing(b):
+    a = App(b).start()
+    a.round([5, 8, 9, 12], caller=0)
+    a.more("#backup")
+    for bad in ("", "hello", "KABBU1.!!!", "KABBU1.e30=.", "KABBU1." + "QQ" * 10 + "."):
+        a.page.fill("#codeIn", bad)
+        a.page.click("#restoreCode")
+        assert a.page.locator("#codeErr").is_visible(), bad
+    a.page.click("#backupClose")
+    assert a.total(0) == "5" and not a.errors
+
+
+@test
+def restore_asks_before_replacing_a_game(b):
+    a, code = _code_for(b)
+    d = App(b).start()
+    d.round([1, 2, 3, 4], caller=0)
+    d.more("#backup")
+    d.page.fill("#codeIn", code)
+    d.page.once("dialog", lambda x: x.dismiss())
+    d.page.click("#restoreCode")
+    d.page.click("#backupClose")
+    assert d.total(0) == "1"
+
+
+@test
+def copy_code_shows_the_code_when_clipboard_is_missing(b):
+    stub = "Object.defineProperty(navigator,'clipboard',{value:undefined,configurable:true});"
+    a = App(b, init_script=stub).start()
+    a.round([5, 8, 9, 12], caller=0)
+    a.more("#backup")
+    a.page.click("#copyCode")
+    assert a.page.locator("#codeOut").is_visible()
+    assert a.page.input_value("#codeOut").startswith("KABBU1.")
+
+
+@test
+def backup_sheet_opens_and_closes_from_both_places(b):
+    a = App(b)
+    a.page.click("#restoreSetup")
+    assert a.page.evaluate("document.getElementById('backupSheet').open")
+    a.page.keyboard.press("Escape")
+    assert not a.page.evaluate("document.getElementById('backupSheet').open")
+    a.start()
+    a.more("#backup")
+    assert a.page.evaluate("document.getElementById('backupSheet').open")
+    assert not a.page.evaluate("document.getElementById('more').open")
+    a.page.click("#backupClose")
+    assert not a.page.evaluate("document.getElementById('backupSheet').open")
+
+
 def main():
     failed = []
     with sync_playwright() as p:

@@ -21,3 +21,10 @@ A browser scorekeeper and rules guide for the card game Kabbu (2–8 players). O
 pip install playwright && playwright install chromium
 python3 tests/run_tests.py
 ```
+
+## Keeping games safe
+
+- Saves carry a version number. If the saved game cannot be read, the app keeps a copy of the old data (newest 3) and shows a notice with a "Copy old data" button. It no longer drops data silently.
+- The app asks the browser to keep its data (`navigator.storage.persist()`), so it is not cleaned up when space is low.
+- **More > Backup and restore** makes a game code (`KABBU1.…`) that holds the game and past games. Paste it into "Restore from a game code" on any phone. The same button is on the setup screen.
+- Games live in the browser on one device and one web address. A different phone, a preview link or a cleared browser starts empty. Use a game code to move a game.
