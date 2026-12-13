@@ -1,0 +1,10 @@
+{
+  "name": "Kabbu Scorekeeper",
+  "short_name": "Kabbu",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f6f5f1",
+  "theme_color": "#006b70",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
