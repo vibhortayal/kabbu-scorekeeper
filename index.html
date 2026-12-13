@@ -70,6 +70,9 @@ button,input,select{font:inherit;color:inherit}
 .leading strong{color:var(--lead)}
 .meta{display:flex;justify-content:space-between;gap:12px;margin-top:13px;font-size:.85rem;color:var(--muted)}
 .banner{margin-bottom:14px;border:1px solid var(--lead);background:#eef6ea;color:#2a5416;border-radius:12px;padding:12px 14px;font-weight:700}
+.codeBox{width:100%;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+.hint.err{color:#9b1c1c;font-weight:700}
+#recoverNote{margin:0 0 14px}#recoverNote p{margin:0 0 8px}
 .banner.again{border-color:var(--accent);background:#e6f2f3;color:#064d51}
 .history,.past{margin-top:14px;font-size:.9rem}
 .history summary,.past summary{cursor:pointer;font-weight:700;min-height:28px}
@@ -171,6 +174,10 @@ body.entering .app{padding-bottom:150px}
 <section class="panel" id="score">
 
 <section class="scoreView active" id="setupView">
+<div class="banner again" id="recoverNote" role="status" hidden>
+<p>We could not read the saved game on this device. A copy of the old data is kept.</p>
+<div class="controls"><button class="btn" id="copyOld" type="button">Copy old data</button><button class="btn" id="dismissOld" type="button">Dismiss</button></div>
+</div>
 <div class="setup">
 <h2>Set up a game</h2>
 <p>Choose the number of players, then enter their names before starting the scorekeeper.</p>
@@ -185,6 +192,7 @@ body.entering .app{padding-bottom:150px}
 <div class="controls">
 <button class="btn save" id="start" type="button">Start scorekeeper</button>
 <button class="btn" id="cancelSetup" type="button" hidden>Back to game</button>
+<button class="btn" id="restoreSetup" type="button">Restore from code</button>
 </div>
 <p class="hint">With an end score, the game shows a banner when any player reaches it. The lowest total wins. If totals are tied, the player with more successful Kabbus wins. If that is also tied, fewer failed Kabbus wins. If players are still tied, play one more round.</p>
 </div>
@@ -205,6 +213,7 @@ body.entering .app{padding-bottom:150px}
 <summary class="btn">More</summary>
 <div class="moreMenu">
 <button class="btn" id="share" type="button">Share</button>
+<button class="btn" id="backup" type="button">Backup and restore</button>
 <button class="btn" id="finish" type="button">Finish game</button>
 <button class="btn" id="change" type="button">Change players</button>
 <button class="btn reset" id="reset" type="button">Reset game</button>
@@ -235,6 +244,16 @@ body.entering .app{padding-bottom:150px}
 <div class="sheetHead"><h2 id="sheetTitle">Card powers</h2><button class="btn" id="sheetClose" type="button">Close</button></div>
 <div id="sheetBody"></div>
 </dialog>
+<dialog class="sheet" id="backupSheet" aria-labelledby="backupTitle">
+<div class="sheetHead"><h2 id="backupTitle">Backup and restore</h2><button class="btn" id="backupClose" type="button">Close</button></div>
+<p class="hint">A game code holds the whole game: players, rounds and past games. Keep it in your notes or send it to yourself. Paste it here on any phone to continue.</p>
+<div class="controls"><button class="btn save" id="copyCode" type="button">Copy game code</button></div>
+<textarea class="codeBox" id="codeOut" rows="4" readonly hidden aria-label="Game code"></textarea>
+<label class="fieldLabel" for="codeIn">Restore from a game code</label>
+<textarea class="codeBox" id="codeIn" rows="4" placeholder="Paste a game code here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+<p class="hint err" id="codeErr" role="alert" hidden></p>
+<div class="controls"><button class="btn" id="restoreCode" type="button">Restore game</button></div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -252,33 +271,95 @@ body.entering .app{padding-bottom:150px}
 
   // ---------- state ----------
   // rounds: [{ scores: [raw card totals], caller: player index }]
-  function blank() { return { players: [], rounds: [], target: null, started: false, past: [] }; }
-  function load() {
+  // Saves carry a version number (v). Add a step to MIGRATE when the format changes.
+  var VERSION = 2;
+  var BACKUP_PREFIX = 'kabbu.backup.';
+  var MIGRATE = {}; // MIGRATE[n] turns a version n save into version n + 1
+  function blank() { return { v: VERSION, players: [], rounds: [], target: null, started: false, past: [] }; }
+
+  // Returns a clean game, or null when the data cannot be trusted.
+  function normalize(s) {
+    if (!s || typeof s !== 'object' || !Array.isArray(s.players) || !Array.isArray(s.rounds)) return null;
+    var v = s.v === undefined ? VERSION : s.v;
+    if (!Number.isInteger(v) || v < 1 || v > VERSION) return null; // newer app wrote it: do not guess
+    while (v < VERSION) { if (!MIGRATE[v]) return null; s = MIGRATE[v](s); v++; }
+    var n = s.players.length;
+    var ok = s.rounds.every(function (r) {
+      return r && Array.isArray(r.scores) && r.scores.length === n &&
+             r.scores.every(Number.isInteger) &&
+             Number.isInteger(r.caller) && r.caller >= 0 && r.caller < n;
+    });
+    if (!ok) return null;
+    var b = blank();
+    b.players = s.players.map(String);
+    b.rounds = s.rounds.map(function (r) { return { scores: r.scores.slice(), caller: r.caller }; });
+    b.target = Number.isInteger(s.target) && s.target > 0 ? s.target : null;
+    b.started = !!s.started && n >= 2;
+    b.past = Array.isArray(s.past) ? s.past.filter(function (p) { return p && typeof p === 'object'; }) : [];
+    return b;
+  }
+
+  // Keep a copy of data we cannot read, so it is never lost silently (newest 3 are kept).
+  function keepBackup(raw) {
     try {
-      var s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.players) && Array.isArray(s.rounds)) {
-        var n = s.players.length;
-        var ok = s.rounds.every(function (r) {
-          return r && Array.isArray(r.scores) && r.scores.length === n &&
-                 r.scores.every(Number.isInteger) &&
-                 Number.isInteger(r.caller) && r.caller >= 0 && r.caller < n;
-        });
-        if (ok) {
-          var b = blank();
-          b.players = s.players.map(String);
-          b.rounds = s.rounds.map(function (r) { return { scores: r.scores.slice(), caller: r.caller }; });
-          b.target = Number.isInteger(s.target) && s.target > 0 ? s.target : null;
-          b.started = !!s.started && n >= 2;
-          b.past = Array.isArray(s.past) ? s.past.filter(function (p) { return p && typeof p === 'object'; }) : [];
-          return b;
-        }
+      localStorage.setItem(BACKUP_PREFIX + Date.now(), raw);
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(BACKUP_PREFIX) === 0) keys.push(k);
       }
+      keys.sort().slice(0, -3).forEach(function (k) { localStorage.removeItem(k); });
     } catch (e) {}
+  }
+  function newestBackup() {
+    try {
+      var best = null;
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(BACKUP_PREFIX) === 0 && (!best || k > best)) best = k;
+      }
+      return best ? localStorage.getItem(best) : null;
+    } catch (e) { return null; }
+  }
+
+  var recovered = false; // true when the saved game could not be read
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return blank(); }
+    if (raw === null || !raw.trim() || raw.trim() === 'null') return blank();
+    var s = null;
+    try { s = JSON.parse(raw); } catch (e) {}
+    var good = normalize(s);
+    if (good) return good;
+    keepBackup(raw);
+    recovered = true;
     return blank();
   }
   var state = load();
   var caller = null; // who called Kabbu in the round being entered
-  function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var saveWarned = false, askedPersist = false;
+  function persist() {
+    try {
+      state.v = VERSION;
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (e) {
+      if (!saveWarned) {
+        saveWarned = true;
+        toast('This browser cannot save games. Copy a game code from More.');
+      }
+      return;
+    }
+    // Ask the browser to keep our data, so it is not cleaned up when space is low.
+    if (!askedPersist && state.started) {
+      askedPersist = true;
+      try {
+        if (navigator.storage && navigator.storage.persist) {
+          var p = navigator.storage.persist(); if (p && p.catch) p.catch(function () {});
+        }
+      } catch (e) {}
+    }
+  }
 
   // ---------- rules ----------
   // A Kabbu call succeeds when the caller has the unique lowest card total.
@@ -692,8 +773,66 @@ body.entering .app{padding-bottom:150px}
   $('#sheetClose').onclick = function () { sheet.close(); };
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
 
+  // ---------- backup and restore ----------
+  var CODE_PREFIX = 'KABBU1.';
+  function makeCode() {
+    var data = { v: VERSION, players: state.players, rounds: state.rounds, target: state.target,
+                 started: state.started, past: state.past };
+    return CODE_PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(data)))) + '.';
+  }
+  function readCode(text) {
+    // The code ends with a dot, so text after it is ignored and line breaks inside it are fine.
+    var t = String(text), m = /KABBU1\.([A-Za-z0-9+\/=\s]+?)\./.exec(t) || /KABBU1\.([A-Za-z0-9+\/=]+)/.exec(t);
+    if (!m) return null;
+    try {
+      return normalize(JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, ''))))));
+    } catch (e) { return null; }
+  }
+  var backupSheet = $('#backupSheet');
+  function openBackup() {
+    closeMore();
+    $('#codeIn').value = ''; $('#codeOut').hidden = true; $('#codeErr').hidden = true;
+    if (backupSheet.showModal) backupSheet.showModal(); else backupSheet.setAttribute('open', '');
+  }
+  function copyText(text, done, fail) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fail);
+    } else { fail(); }
+  }
+  $('#backup').onclick = openBackup;
+  $('#restoreSetup').onclick = openBackup;
+  $('#backupClose').onclick = function () { backupSheet.close(); };
+  backupSheet.addEventListener('click', function (e) { if (e.target === backupSheet) backupSheet.close(); });
+  $('#copyCode').onclick = function () {
+    var code = makeCode(), out = $('#codeOut');
+    copyText(code, function () { toast('Game code copied'); }, function () {
+      out.value = code; out.hidden = false; out.focus(); out.select();
+      toast('Select the code and copy it');
+    });
+  };
+  $('#restoreCode').onclick = function () {
+    var err = $('#codeErr'), g = readCode($('#codeIn').value);
+    if (!g) {
+      err.textContent = 'That is not a valid game code. Copy the whole code and try again.';
+      err.hidden = false; return;
+    }
+    err.hidden = true;
+    if ((state.rounds.length || state.past.length) &&
+        !confirm('This replaces the game and past games on this device. Continue?')) return;
+    state = g;
+    persist();
+    backupSheet.close();
+    location.reload();
+  };
+  $('#copyOld').onclick = function () {
+    var raw = newestBackup() || '';
+    copyText(raw, function () { toast('Old data copied'); }, function () { toast('Could not copy'); });
+  };
+  $('#dismissOld').onclick = function () { $('#recoverNote').hidden = true; };
+
   // ---------- init ----------
   makeNameFields();
+  if (recovered) $('#recoverNote').hidden = false;
   if (state.started) { setView('board'); renderCards(); } else { openSetup(); }
 
   if (location.hash === '#cards') showTab('cards');
