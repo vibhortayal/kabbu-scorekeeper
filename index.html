@@ -70,6 +70,15 @@ button,input,select{font:inherit;color:inherit}
 .leading strong{color:var(--lead)}
 .meta{display:flex;justify-content:space-between;gap:12px;margin-top:13px;font-size:.85rem;color:var(--muted)}
 .banner{margin-bottom:14px;border:1px solid var(--lead);background:#eef6ea;color:#2a5416;border-radius:12px;padding:12px 14px;font-weight:700}
+.ask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.ask h2{margin:0 0 6px}.ask .hint{margin:0 0 10px}
+.askForm{display:flex;gap:8px}.askInput{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;font-size:1rem}
+.askChips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.askChips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:.9rem;cursor:pointer;color:var(--ink);text-align:left}
+.askAnswer{margin-top:12px;border:1px solid var(--accent);background:#e6f2f3;border-radius:12px;padding:12px 14px}
+.askAnswer h3{margin:0 0 6px;font-size:1rem}.askAnswer p{margin:0 0 6px;line-height:1.45}.askAnswer .from{color:var(--muted);font-size:.85rem;margin:0}
+.askAnswer.none{border-color:var(--line);background:#f1efe8}
+.askAll{margin-top:10px}.askAll summary{cursor:pointer;font-weight:700}
 .codeBox{width:100%;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
 .hint.err{color:#9b1c1c;font-weight:700}
 #recoverNote{margin:0 0 14px}#recoverNote p{margin:0 0 8px}
@@ -154,7 +163,17 @@ body.entering .app{padding-bottom:150px}
 <button class="tab" type="button" role="tab" aria-selected="false" data-tab="cards">Card powers</button>
 </nav>
 
-<section class="panel active" id="play"><div class="guide"><article class="card"><h2>Goal</h2><p>Kabbu is a 4-player memory card game. Keep the total value of the cards remaining in your grid as low as possible. The player with the lowest <strong>unique</strong> score wins the round.</p></article><article class="card"><h2>Set up</h2><ul><li>Deal each player 4 cards face down in a 2×2 grid.</li><li>At the beginning of the game, each player privately looks at their two bottom cards, then returns them face down.</li><li>Put the remaining cards in a draw pile and leave space beside it for a discard pile.</li></ul></article><article class="card"><h2>Taking a turn</h2><ol><li>Draw one card from the draw pile. You may not pick up or draw from the discard pile.</li><li>Keep all cards in your grid face down unless a rule specifically allows you to look at one.</li><li>Resolve the drawn card as follows:</li></ol><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Drawn card</th><th>What happens</th></tr></thead><tbody><tr><td>Ace–6</td><td>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</td></tr><tr><td>7–8</td><td>Privately look at one card in your own grid, then discard the drawn card.</td></tr><tr><td>9–10</td><td>Privately look at one card in another player’s grid, then discard the drawn card.</td></tr><tr><td>Jack</td><td>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</td></tr><tr><td>Queen</td><td>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</td></tr><tr><td>King</td><td>Put the drawn King directly into the discard pile.</td></tr></tbody></table></div></article><article class="card"><h2>Matching discards</h2><ul><li>Each time a card is placed in the discard pile, any player may discard a matching card from their own grid.</li><li>A player who tries to discard a nonmatching card receives a 30-point penalty.</li><li>Once all players are finished discarding matching cards from their own grids, they may try to discard a known matching card from another player’s grid.</li><li>When you discard a card from another player’s grid, you must give that player one card from your own grid in exchange.</li><li>A player with no cards in their own grid cannot discard a card from another player’s grid.</li><li>Cards removed by matching discards are placed in the discard pile.</li></ul></article><article class="card"><h2>Auto-Kabbu</h2><ul><li>If you discard all cards from your own grid, you must call <strong>Kabbu</strong> automatically on your next turn, with a score of 0.</li><li>If another player has a score of 0 or lower, the auto-Kabbu player loses the round.</li><li>Removing all of your cards is therefore not automatically a win; do it carefully.</li></ul></article><article class="card"><h2>Calling Kabbu</h2><ul><li>When you believe your grid has the lowest total, call <strong>Kabbu</strong>.</li><li>Everyone reveals the cards remaining in their grids and totals their scores.</li><li>The player with the lowest <strong>unique</strong> score wins the round.</li><li>If the player who calls Kabbu is tied for the lowest score or does not have the lowest score, they receive a 50-point penalty.</li></ul></article><article class="card"><h2>Card values and penalties</h2><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Card or event</th><th>Score</th></tr></thead><tbody><tr><td>Ace</td><td>−1</td></tr><tr><td>2–10</td><td>Face value</td></tr><tr><td>Jack and Queen</td><td>10</td></tr><tr><td>King</td><td>30</td></tr><tr><td>Looking at a card out of turn</td><td>+30 penalty</td></tr><tr><td>Incorrect matching discard</td><td>+30 penalty</td></tr><tr><td>Kabbu called without the unique lowest total</td><td>+50 penalty</td></tr></tbody></table></div></article></div></section>
+<section class="panel active" id="play"><div class="guide"><section class="ask" id="ask" aria-labelledby="askTitle">
+<h2 id="askTitle">Ask about the rules</h2>
+<p class="hint">Quick answers from the written rules. This is not AI. It only knows the questions below, and it says so when it does not know.</p>
+<form class="askForm" id="askForm" role="search">
+<input class="askInput" id="askInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Type a question" aria-label="Ask about the rules">
+<button class="btn save" type="submit">Ask</button>
+</form>
+<div class="askChips" id="askChips"></div>
+<div class="askAnswer" id="askAnswer" role="status" aria-live="polite" hidden></div>
+<details class="askAll" id="askAll"><summary>All questions<span id="askCount"></span></summary><div class="askChips" id="askList"></div></details>
+</section><article class="card"><h2>Goal</h2><p>Kabbu is a 4-player memory card game. Keep the total value of the cards remaining in your grid as low as possible. The player with the lowest <strong>unique</strong> score wins the round.</p></article><article class="card"><h2>Set up</h2><ul><li>Deal each player 4 cards face down in a 2×2 grid.</li><li>At the beginning of the game, each player privately looks at their two bottom cards, then returns them face down.</li><li>Put the remaining cards in a draw pile and leave space beside it for a discard pile.</li></ul></article><article class="card"><h2>Taking a turn</h2><ol><li>Draw one card from the draw pile. You may not pick up or draw from the discard pile.</li><li>Keep all cards in your grid face down unless a rule specifically allows you to look at one.</li><li>Resolve the drawn card as follows:</li></ol><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Drawn card</th><th>What happens</th></tr></thead><tbody><tr><td>Ace–6</td><td>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</td></tr><tr><td>7–8</td><td>Privately look at one card in your own grid, then discard the drawn card.</td></tr><tr><td>9–10</td><td>Privately look at one card in another player’s grid, then discard the drawn card.</td></tr><tr><td>Jack</td><td>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</td></tr><tr><td>Queen</td><td>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</td></tr><tr><td>King</td><td>Put the drawn King directly into the discard pile.</td></tr></tbody></table></div></article><article class="card"><h2>Matching discards</h2><ul><li>Each time a card is placed in the discard pile, any player may discard a matching card from their own grid.</li><li>A player who tries to discard a nonmatching card receives a 30-point penalty.</li><li>Once all players are finished discarding matching cards from their own grids, they may try to discard a known matching card from another player’s grid.</li><li>When you discard a card from another player’s grid, you must give that player one card from your own grid in exchange.</li><li>A player with no cards in their own grid cannot discard a card from another player’s grid.</li><li>Cards removed by matching discards are placed in the discard pile.</li></ul></article><article class="card"><h2>Auto-Kabbu</h2><ul><li>If you discard all cards from your own grid, you must call <strong>Kabbu</strong> automatically on your next turn, with a score of 0.</li><li>If another player has a score of 0 or lower, the auto-Kabbu player loses the round.</li><li>Removing all of your cards is therefore not automatically a win; do it carefully.</li></ul></article><article class="card"><h2>Calling Kabbu</h2><ul><li>When you believe your grid has the lowest total, call <strong>Kabbu</strong>.</li><li>Everyone reveals the cards remaining in their grids and totals their scores.</li><li>The player with the lowest <strong>unique</strong> score wins the round.</li><li>If the player who calls Kabbu is tied for the lowest score or does not have the lowest score, they receive a 50-point penalty.</li></ul></article><article class="card"><h2>Card values and penalties</h2><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Card or event</th><th>Score</th></tr></thead><tbody><tr><td>Ace</td><td>−1</td></tr><tr><td>2–10</td><td>Face value</td></tr><tr><td>Jack and Queen</td><td>10</td></tr><tr><td>King</td><td>30</td></tr><tr><td>Looking at a card out of turn</td><td>+30 penalty</td></tr><tr><td>Incorrect matching discard</td><td>+30 penalty</td></tr><tr><td>Kabbu called without the unique lowest total</td><td>+50 penalty</td></tr></tbody></table></div></article></div></section>
 
 <section class="panel" id="cardsPanel">
 <div class="cardsHead"><h2>Card powers</h2><p>Draw a card, then do what its row says.</p></div>
@@ -813,6 +832,153 @@ body.entering .app{padding-bottom:150px}
     copyText(raw, function () { toast('Old data copied'); }, function () { toast('Could not copy'); });
   };
   $('#dismissOld').onclick = function () { $('#recoverNote').hidden = true; };
+
+  // ---------- rules helper: fixed questions, fixed answers, no AI ----------
+  var STOP = {}; ('a an the is are was were do does did i my me you your we our can could if what whats how when who whom to of in on at it its for and or there any happen happens should would with be get have has will play game rules rule please tell about this that then than so as by from into up').split(' ').forEach(function (w) { STOP[w] = 1; });
+  var SYN = { points: 'score', point: 'score', scoring: 'score', scores: 'score', worth: 'value', cost: 'value', values: 'value',
+    won: 'win', winner: 'win', winning: 'win', wins: 'win', lost: 'lose', loses: 'lose', losing: 'lose', loss: 'lose',
+    equal: 'tie', tied: 'tie', ties: 'tie', draws: 'draw', penalties: 'penalty', punishment: 'penalty', punish: 'penalty', fine: 'penalty',
+    seven: '7', eight: '8', nine: '9', ten: '10', six: '6',
+    called: 'call', calls: 'call', calling: 'call', shout: 'call', declare: 'call',
+    kings: 'king', queens: 'queen', jacks: 'jack', aces: 'ace', cards: 'card', discarding: 'discard', discards: 'discard', discarded: 'discard',
+    matched: 'match', matches: 'match', matching: 'match', nonmatching: 'nonmatch', mismatch: 'nonmatch', saved: 'save', saving: 'save',
+    entered: 'enter', entering: 'enter', fixed: 'fix', fixing: 'fix', edited: 'edit', editing: 'edit', backups: 'backup', restored: 'restore',
+    shared: 'share', sharing: 'share', ended: 'end', ending: 'end', finished: 'finish', finishing: 'finish' };
+  function toks(text) {
+    var out = [];
+    String(text).toLowerCase().replace(/[’']/g, '').split(/[^a-z0-9]+/).forEach(function (w) {
+      if (!w || STOP[w]) return;
+      out.push(SYN[w] || w);
+    });
+    return out;
+  }
+  // k4/k3: words that point to this answer (4 or 3 points each). k2: weaker words (2 points each).
+  var QA = [
+    { id: 'what', q: 'What is Kabbu?', from: 'Goal', k2: ['kabbu'],
+      a: 'Kabbu is a 4-player memory card game. Keep the total value of the cards in your grid as low as possible. The scorekeeper tracks games of 2 to 8 players.' },
+    { id: 'goal', q: 'What is the goal? How do I win a round?', from: 'Goal', k3: ['goal', 'win', 'objective', 'aim', 'lowest', 'unique'],
+      a: 'Keep the total value of the cards in your grid as low as possible. The player with the lowest unique score wins the round.' },
+    { id: 'players', q: 'How many players are there?', from: 'Goal', k3: ['player', 'people'],
+      a: 'Kabbu is a 4-player game. The scorekeeper can also track games with 2 to 8 players.' },
+    { id: 'setup', q: 'How do I set up and deal?', from: 'Set up', k3: ['set', 'setup', 'deal', 'grid', 'begin', 'start', 'layout', 'bottom'],
+      a: 'Deal each player 4 cards face down in a 2×2 grid. Each player privately looks at their two bottom cards, then returns them face down. Put the remaining cards in a draw pile and leave space beside it for a discard pile.' },
+    { id: 'turn', q: 'What happens on my turn?', from: 'Taking a turn', k3: ['turn', 'order', 'step', 'draw'],
+      a: 'Draw one card from the draw pile. Keep all cards in your grid face down unless a rule allows you to look at one. Then do what the drawn card says.' },
+    { id: 'pile', q: 'Can I take a card from the discard pile?', from: 'Taking a turn', k3: ['pick', 'take', 'pile'],
+      a: 'No. You may not pick up or draw from the discard pile.' },
+    { id: 'look', q: 'Can I look at my cards?', from: 'Taking a turn', k3: ['look', 'peek', 'see', 'reveal'],
+      a: 'Keep all cards in your grid face down unless a rule specifically allows you to look at one. Looking at a card out of turn is a 30-point penalty.' },
+    { id: 'outofturn', q: 'What if I look at a card out of turn?', from: 'Card values and penalties', k3: ['peek', 'sneak', 'cheat'], k2: ['out', 'turn'],
+      a: 'Looking at a card out of turn is a +30 penalty.' },
+    { id: 'p16', q: 'What does an Ace, 2, 3, 4, 5 or 6 do?', from: 'Taking a turn', k3: ['ace', '1', '2', '3', '4', '5', '6', 'two', 'three', 'four', 'five', 'replace'],
+      a: 'Ace–6: Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.' },
+    { id: 'p78', q: 'What does a 7 or 8 do?', from: 'Taking a turn', k3: ['7', '8'],
+      a: '7–8: Privately look at one card in your own grid, then discard the drawn card.' },
+    { id: 'p910', q: 'What does a 9 or 10 do?', from: 'Taking a turn', k3: ['9', '10'],
+      a: '9–10: Privately look at one card in another player’s grid, then discard the drawn card.' },
+    { id: 'jack', q: 'What does a Jack do?', from: 'Taking a turn', k3: ['jack'],
+      a: 'Jack: Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.' },
+    { id: 'queen', q: 'What does a Queen do?', from: 'Taking a turn', k3: ['queen'],
+      a: 'Queen: Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.' },
+    { id: 'king', q: 'What does a King do?', from: 'Taking a turn', k3: ['king'],
+      a: 'King: Put the drawn King directly into the discard pile.' },
+    { id: 'match', q: 'How do matching discards work?', from: 'Matching discards', k3: ['match'],
+      a: 'Each time a card is placed in the discard pile, any player may discard a matching card from their own grid. Cards removed this way go to the discard pile.' },
+    { id: 'wrongmatch', q: 'What is the penalty for a wrong matching discard?', from: 'Matching discards', k3: ['wrong', 'incorrect', 'nonmatch'], k4: ['not'],
+      a: 'A player who tries to discard a nonmatching card receives a 30-point penalty.' },
+    { id: 'othergrid', q: 'Can I discard a matching card from another player’s grid?', from: 'Matching discards', k3: ['exchange', 'give', 'someone', 'else', 'another', 'other'],
+      a: 'Yes, but only after all players finish discarding matching cards from their own grids, and only for a known matching card. You must give that player one card from your own grid in exchange. A player with no cards in their own grid cannot do this.' },
+    { id: 'nocards', q: 'What if I have no cards left?', from: 'Matching discards', k3: ['left', 'empty', 'none', 'nothing', 'remove'],
+      a: 'A player with no cards in their own grid cannot discard a card from another player’s grid. If you discard all cards from your own grid, you must call Kabbu automatically on your next turn with a score of 0. This is Auto-Kabbu.' },
+    { id: 'auto', q: 'What is Auto-Kabbu?', from: 'Auto-Kabbu', k3: ['auto', 'automatic', 'automatically'],
+      a: 'If you discard all cards from your own grid, you must call Kabbu automatically on your next turn, with a score of 0. If another player has a score of 0 or lower, the auto-Kabbu player loses the round. Removing all of your cards is not automatically a win.' },
+    { id: 'callwhen', q: 'When can I call Kabbu?', from: 'Calling Kabbu', k3: ['call'],
+      a: 'When you believe your grid has the lowest total, call Kabbu.' },
+    { id: 'aftercall', q: 'What happens after someone calls Kabbu?', from: 'Calling Kabbu', k3: ['after', 'total', 'reveal', 'afterwards'],
+      a: 'Everyone reveals the cards remaining in their grids and totals their scores. The player with the lowest unique score wins the round.' },
+    { id: 'failcall', q: 'What is the penalty if I call Kabbu and do not have the lowest score?', from: 'Calling Kabbu', k4: ['fail', 'lose', 'unsuccessful'], k3: ['50', 'higher'], k2: ['lowest', 'not'],
+      a: 'If the player who calls Kabbu is tied for the lowest score or does not have the lowest score, they receive a 50-point penalty.' },
+    { id: 'tie', q: 'What if scores are tied?', from: 'Calling Kabbu', k3: ['tie', 'same'],
+      a: 'The player with the lowest unique score wins the round. If the player who calls Kabbu is tied for the lowest score, they receive a 50-point penalty.' },
+    { id: 'values', q: 'How many points is each card worth?', from: 'Card values and penalties', k4: ['value'], k3: ['score'], k2: ['much'],
+      a: 'Ace −1. Cards 2–10 are face value. Jack and Queen 10. King 30.' },
+    { id: 'penalties', q: 'What are the penalties?', from: 'Card values and penalties', k3: ['penalty'],
+      a: 'Looking at a card out of turn: +30. Incorrect matching discard: +30. Kabbu called without the unique lowest total: +50.' },
+    { id: 'appfail', q: 'How does the app score a failed Kabbu?', from: 'Scorekeeper', k3: ['app', 'scorekeeper', 'tracker', 'track'],
+      a: 'You pick who called Kabbu in each round. If the caller does not have the unique lowest total, the app adds +50 to the caller only. Everyone else keeps the real card total. The app also counts successful and failed Kabbus for each player.' },
+    { id: 'endscore', q: 'How does the end score work?', from: 'Scorekeeper', k3: ['end', 'target', 'limit', 'finish'],
+      a: 'You can set an optional end score when you start. When a player reaches it, a banner shows the result. The lowest total wins. If totals are tied, the player with more successful Kabbus wins. If that is also tied, fewer failed Kabbus wins. If still tied, play one more round.' },
+    { id: 'fix', q: 'How do I fix a wrong score?', from: 'Scorekeeper', k3: ['fix', 'typo', 'edit', 'undo', 'correct', 'mistake', 'enter', 'change'],
+      a: 'Open Round history and tap a score to fix it. Tap ○ to change who called Kabbu. You can also use Undo last round.' },
+    { id: 'save', q: 'How do I save or move my game?', from: 'Scorekeeper', k3: ['save', 'backup', 'restore', 'refresh', 'persist', 'code', 'phone', 'device'],
+      a: 'The app saves after each round on this phone. For a backup, open More, then Backup and restore, and copy the game code. Paste it on any phone to restore the game.' },
+    { id: 'share', q: 'How do I share the score?', from: 'Scorekeeper', k3: ['share', 'send', 'text'],
+      a: 'Open More and tap Share.' },
+    { id: 'newgame', q: 'How do I start a new game?', from: 'Scorekeeper', k3: ['new', 'reset', 'restart', 'past', 'history'],
+      a: 'Open More. Use Finish game to save the game to Past games, Reset game to clear the scores, or Change players to set up again.' }
+  ];
+  QA.forEach(function (e) {
+    e.t4 = {}; (e.k4 || []).forEach(function (w) { e.t4[toks(w)[0] || w] = 1; });
+    e.t3 = {}; (e.k3 || []).forEach(function (w) { e.t3[toks(w)[0] || w] = 1; });
+    e.t2 = {}; (e.k2 || []).forEach(function (w) { e.t2[toks(w)[0] || w] = 1; });
+    e.tq = {}; toks(e.q).forEach(function (w) { e.tq[w] = 1; });
+    e.nq = toks(e.q).join(' ');
+  });
+  var ASK_MIN = 3;
+  function askScores(text) {
+    var t = toks(text), set = {}; t.forEach(function (w) { set[w] = 1; });
+    var key = t.join(' ');
+    return QA.map(function (e, i) {
+      var s = 0;
+      if (key && key === e.nq) s = 100;
+      Object.keys(set).forEach(function (w) {
+        if (e.t4[w]) s += 4; else if (e.t3[w]) s += 3; else if (e.t2[w]) s += 2;
+        if (e.tq[w]) s += 1;
+      });
+      return { e: e, i: i, s: s };
+    }).filter(function (r) { return r.s >= ASK_MIN; })
+      .sort(function (a, b) { return b.s - a.s || a.i - b.i; });
+  }
+  var askAnswer = $('#askAnswer');
+  function askChipRow(box, list, onPick) {
+    list.forEach(function (e) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = e.q;
+      b.onclick = function () { onPick(e); }; box.appendChild(b);
+    });
+  }
+  function showAnswer(e, others) {
+    askAnswer.className = 'askAnswer'; askAnswer.hidden = false; askAnswer.dataset.id = e.id;
+    askAnswer.textContent = '';
+    var h = document.createElement('h3'); h.textContent = e.q; askAnswer.appendChild(h);
+    var p = document.createElement('p'); p.textContent = e.a; askAnswer.appendChild(p);
+    var f = document.createElement('p'); f.className = 'from'; f.textContent = 'From: ' + e.from; askAnswer.appendChild(f);
+    if (others && others.length) {
+      var row = document.createElement('div'); row.className = 'askChips';
+      askChipRow(row, others, function (x) { $('#askInput').value = x.q; showAnswer(x, []); });
+      askAnswer.appendChild(row);
+    }
+  }
+  function ask(text) {
+    var res = askScores(text);
+    if (!String(text).trim()) { askAnswer.hidden = true; askAnswer.dataset.id = ''; return; }
+    if (!res.length) {
+      askAnswer.className = 'askAnswer none'; askAnswer.hidden = false; askAnswer.dataset.id = 'none';
+      askAnswer.textContent = '';
+      var p = document.createElement('p');
+      p.textContent = 'I do not know that one. I only know the written rules and the scorekeeper. Try one of these, or read the rules below.';
+      askAnswer.appendChild(p);
+      var row = document.createElement('div'); row.className = 'askChips';
+      askChipRow(row, QA.filter(function (e) { return ASK_DEFAULT.indexOf(e.id) >= 0; }), function (x) { $('#askInput').value = x.q; showAnswer(x, []); });
+      askAnswer.appendChild(row);
+      return;
+    }
+    showAnswer(res[0].e, res.slice(1, 3).filter(function (r) { return r.s >= ASK_MIN + 2; }).map(function (r) { return r.e; }));
+  }
+  var ASK_DEFAULT = ['p16', 'queen', 'values', 'failcall', 'match', 'tie'];
+  askChipRow($('#askChips'), QA.filter(function (e) { return ASK_DEFAULT.indexOf(e.id) >= 0; }), function (e) { $('#askInput').value = e.q; showAnswer(e, []); });
+  askChipRow($('#askList'), QA, function (e) { $('#askInput').value = e.q; showAnswer(e, []); });
+  $('#askCount').textContent = ' (' + QA.length + ')';
+  $('#askForm').addEventListener('submit', function (e) { e.preventDefault(); ask($('#askInput').value); });
 
   // ---------- init ----------
   makeNameFields();

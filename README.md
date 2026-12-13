@@ -28,3 +28,7 @@ python3 tests/run_tests.py
 - The app asks the browser to keep its data (`navigator.storage.persist()`), so it is not cleaned up when space is low.
 - **More > Backup and restore** makes a game code (`KABBU1.…`) that holds the game and past games. Paste it into "Restore from a game code" on any phone. The same button is on the setup screen.
 - Games live in the browser on one device and one web address. A different phone, a preview link or a cleared browser starts empty. Use a game code to move a game.
+
+## Rules helper
+
+The How to play tab has an "Ask about the rules" box. It is not AI and needs no key or server. It matches the words of a question to 31 fixed questions and shows the fixed answer, with the rules section it comes from. If nothing matches, it says it does not know and offers questions to try. The questions and answers are in the `QA` list in `index.html`. Tests check that answers agree with the written rules.
