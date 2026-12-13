@@ -1,0 +1,478 @@
+"""Browser tests for the Kabbu scorekeeper. Run: python3 tests/run_tests.py
+Needs: pip install playwright && playwright install chromium"""
+import json
+import pathlib
+import sys
+import xml.etree.ElementTree as ET
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from playwright.sync_api import sync_playwright  # noqa: E402
+from helpers import ROOT, App, serve  # noqa: E402
+
+TESTS = []
+
+
+def test(fn):
+    TESTS.append(fn)
+    return fn
+
+
+# ---------- Kabbu call rules ----------
+@test
+def caller_unique_lowest_succeeds(b):
+    a = App(b).start()
+    a.round([5, 8, 9, 12], caller=0)
+    assert a.total(0) == "5" and "1 ✓" in a.calls(0) and "0 ✗" in a.calls(0)
+
+
+@test
+def caller_tied_with_one_other_fails(b):
+    a = App(b).start()
+    a.round([5, 5, 9, 12], caller=0)
+    assert a.total(0) == "55" and a.total(1) == "5"
+    assert "0 ✓" in a.calls(0) and "1 ✗" in a.calls(0)
+
+
+@test
+def caller_tied_with_two_others_fails(b):
+    a = App(b).start()
+    a.round([5, 5, 5, 12], caller=0)
+    assert [a.total(i) for i in range(4)] == ["55", "5", "5", "12"]
+
+
+@test
+def caller_not_lowest_fails(b):
+    a = App(b).start()
+    a.round([9, 5, 7, 12], caller=0)
+    assert [a.total(i) for i in range(4)] == ["59", "5", "7", "12"]
+
+
+@test
+def tie_among_others_gives_caller_no_penalty_when_caller_lowest(b):
+    a = App(b).start()
+    a.round([2, 7, 7, 12], caller=0)  # others tie, caller unique lowest
+    assert [a.total(i) for i in range(4)] == ["2", "7", "7", "12"]
+
+
+@test
+def auto_kabbu_fails_when_someone_has_zero_or_less(b):
+    a = App(b).start()
+    a.round([0, -1, 8, 9], caller=0)
+    assert a.total(0) == "50" and a.total(1) == "-1"
+
+
+@test
+def ace_negative_score_can_succeed(b):
+    a = App(b).start()
+    a.round([-1, 3, 4, 5], caller=0)
+    assert a.total(0) == "-1" and "1 ✓" in a.calls(0)
+
+
+@test
+def save_needs_a_caller(b):
+    a = App(b).start()
+    a.enter([1, 2, 3, 4])
+    a.page.click("#save")
+    assert a.round_label() == "Round 1"
+    assert "Pick who called Kabbu" in a.page.inner_text("#toast")
+    assert a.page.locator("#call-0.need").count() == 1
+
+
+@test
+def caller_button_toggles_and_resets_after_save(b):
+    a = App(b).start()
+    a.page.click("#call-1")
+    assert a.page.get_attribute("#call-1", "aria-pressed") == "true"
+    a.page.click("#call-2")
+    assert a.page.get_attribute("#call-1", "aria-pressed") == "false"
+    a.page.click("#call-2")
+    assert a.page.get_attribute("#call-2", "aria-pressed") == "false"
+    a.round([1, 2, 3, 4], caller=1)
+    assert all(a.page.get_attribute(f"#call-{i}", "aria-pressed") == "false" for i in range(4))
+
+
+# ---------- end of game and tie-breaks ----------
+@test
+def banner_names_lowest_even_if_two_passed_end_score(b):
+    a = App(b).start(target=20)
+    a.round([25, 22, 3, 5], caller=2)
+    assert a.banner() == "End score reached. C wins with 3."
+
+
+@test
+def no_banner_without_end_score(b):
+    a = App(b).start()
+    a.round([25, 22, 3, 5], caller=2)
+    assert a.banner() is None
+
+
+@test
+def tie_break_more_successful_kabbus(b):
+    a = App(b).start(target=5)
+    a.round([1, 5, 6, 7], caller=0)   # A succeeds
+    a.round([4, 0, 8, 9], caller=2)   # C fails; A and B now both at 5
+    assert a.total(0) == a.total(1) == "5"
+    assert a.banner() == ("End score reached. A wins with 5 on tie-break "
+                          "(1 successful Kabbu vs 0).")
+
+
+@test
+def tie_break_fewer_failed_kabbus(b):
+    a = App(b).start(target=60)
+    a.round([10, 10, 20, 20], caller=1)   # B fails
+    a.round([50, 0, 60, 60], caller=2)    # C fails; A and B both at 60
+    assert a.total(0) == a.total(1) == "60"
+    assert a.banner() == "End score reached. A wins with 60 on tie-break (0 failed vs 1)."
+
+
+@test
+def still_tied_means_play_one_more_round(b):
+    a = App(b).start(target=5)
+    a.round([5, 5, 9, 9], caller=2)       # C fails; A and B tie with equal records
+    assert "Still tied between A, B at 5. Play one more round." in a.banner()
+    assert a.page.locator("#banner.again").count() == 1
+    a.round([1, 2, 9, 9], caller=0)       # A succeeds: A 6, B 7, both over; A lowest
+    assert "A wins with 6" in a.banner()
+
+
+@test
+def banner_hides_after_undo_and_after_edit(b):
+    a = App(b).start(target=20)
+    a.round([25, 22, 3, 5], caller=2)
+    assert a.banner()
+    a.page.click("#undo")
+    assert a.banner() is None
+    a.round([25, 22, 3, 5], caller=2)
+    a.open_history()
+    for p, v in ((0, "10"), (1, "10")):
+        c = a.page.locator(f'.cell[data-r="0"][data-p="{p}"]')
+        c.fill(v)
+        c.blur()
+    assert a.banner() is None
+
+
+@test
+def end_score_must_be_a_positive_whole_number(b):
+    a = App(b)
+    a.page.fill("#target", "abc")
+    a.page.click("#start")
+    assert a.page.locator("#target.invalid").count() == 1
+    assert a.page.locator("#boardView.active").count() == 0
+
+
+# ---------- history table ----------
+@test
+def history_is_a_table_with_marks_and_totals(b):
+    a = App(b).start()
+    a.round([5, 8, 9, 12], caller=0)
+    a.round([5, 5, 9, 12], caller=1)
+    a.open_history()
+    assert a.page.locator("#histTable tbody tr").count() == 2
+    assert a.page.locator("#histTable tbody tr").nth(0).locator("td.cbad").count() == 1
+    assert a.page.locator("#histTable tbody tr").nth(1).locator("td.cok").count() == 1
+    foot = a.page.inner_text("#histTable tfoot")
+    assert "Total" in foot and "Kabbus" in foot
+
+
+@test
+def edit_past_score_rechecks_penalty(b):
+    a = App(b).start()
+    a.round([5, 8, 9, 12], caller=0)
+    assert a.total(0) == "5"
+    a.open_history()
+    c = a.page.locator('.cell[data-r="0"][data-p="0"]')
+    c.fill("8")
+    c.blur()
+    assert a.total(0) == "58" and "1 ✗" in a.calls(0)
+
+
+@test
+def invalid_edit_is_reverted(b):
+    a = App(b).start()
+    a.round([5, 8, 9, 12], caller=0)
+    a.open_history()
+    c = a.page.locator('.cell[data-r="0"][data-p="1"]')
+    c.fill("abc")
+    c.blur()
+    assert a.page.input_value('.cell[data-r="0"][data-p="1"]') == "8"
+    assert a.total(1) == "8"
+
+
+@test
+def change_caller_in_history(b):
+    a = App(b).start()
+    a.round([5, 8, 9, 12], caller=0)
+    a.open_history()
+    a.page.click('button.mk[data-r="0"][data-p="1"]')   # B was not lowest, now the caller
+    assert a.total(0) == "5" and a.total(1) == "58"
+
+
+@test
+def all_rounds_are_kept(b):
+    a = App(b).start()
+    for _ in range(12):
+        a.round([1, 2, 3, 4], caller=0)
+    a.open_history()
+    assert a.page.locator("#histTable tbody tr").count() == 12
+
+
+# ---------- saving and bad data ----------
+@test
+def game_survives_reload_and_names_are_safe(b):
+    a = App(b).start(names=('Al"ice<b>', "B", "C", "D"))
+    a.round([1, 2, 3, 4], caller=0)
+    a.reload()
+    assert a.round_label() == "Round 2"
+    assert a.page.input_value("#name-0") == 'Al"ice<b>'
+    assert a.total(0) == "1"
+
+
+@test
+def undo_removes_last_round(b):
+    a = App(b).start()
+    a.round([1, 2, 3, 4], caller=0)
+    a.round([9, 2, 3, 4], caller=1)
+    a.page.click("#undo")
+    assert a.round_label() == "Round 2" and a.total(1) == "2"
+    assert a.page.locator("#undo:disabled").count() == 0
+    a.page.click("#undo")
+    assert a.page.locator("#undo:disabled").count() == 1
+
+
+def _boots_clean_with(b, raw):
+    a = App(b, init_script=f"localStorage.setItem('kabbu.v2', {json.dumps(raw)});")
+    ok = a.page.locator("#setupView.active").count() == 1 and not a.errors
+    a.close()
+    return ok
+
+
+@test
+def broken_json_starts_clean(b):
+    assert _boots_clean_with(b, "{not json")
+
+
+@test
+def wrong_shape_starts_clean(b):
+    bad = [
+        {"players": ["A", "B"], "rounds": [{"scores": [1], "caller": 0}], "started": True},
+        {"players": ["A", "B"], "rounds": [{"scores": [1, 2], "caller": 5}], "started": True},
+        {"players": ["A", "B"], "rounds": [{"scores": [1, 2]}], "started": True},
+        {"players": ["A", "B"], "rounds": [{"scores": ["x", 2], "caller": 0}], "started": True},
+        {"players": "nope", "rounds": []},
+    ]
+    for s in bad:
+        assert _boots_clean_with(b, json.dumps(s)), s
+
+
+@test
+def good_saved_game_loads(b):
+    s = {"players": ["A", "B"], "rounds": [{"scores": [1, 2], "caller": 0}],
+         "target": None, "started": True, "past": []}
+    a = App(b, init_script=f"localStorage.setItem('kabbu.v2', {json.dumps(json.dumps(s))});")
+    assert a.round_label() == "Round 2" and a.total(0) == "1"
+
+
+# ---------- players ----------
+@test
+def two_and_eight_players(b):
+    for n in (2, 8):
+        a = App(b).start(names=tuple(f"P{i}" for i in range(n)))
+        a.round(list(range(1, n + 1)), caller=0)
+        assert a.page.locator(".player").count() == n and a.total(0) == "1"
+        a.close()
+
+
+@test
+def blank_name_becomes_player_number(b):
+    a = App(b)
+    a.page.click("#start")
+    assert a.page.input_value("#name-0") == "Player 1" and a.page.input_value("#name-3") == "Player 4"
+
+
+@test
+def rename_during_game_updates_history_and_saves(b):
+    a = App(b).start()
+    a.round([1, 2, 3, 4], caller=0)
+    a.page.fill("#name-1", "Zed")
+    a.page.locator("#name-1").blur()
+    a.open_history()
+    assert "Zed" in a.page.inner_text("#histTable thead")
+    a.reload()
+    assert a.page.input_value("#name-1") == "Zed"
+
+
+@test
+def change_players_keeps_game_until_start(b):
+    a = App(b).start()
+    a.round([1, 2, 3, 4], caller=0)
+    a.more("#change")
+    assert a.page.locator("#setupView.active").count() == 1
+    a.page.click("#cancelSetup")
+    assert a.round_label() == "Round 2"
+    a.more("#change")
+    a.page.once("dialog", lambda d: d.dismiss())
+    a.page.click("#start")
+    assert a.page.locator("#setupView.active").count() == 1
+    a.page.click("#cancelSetup")
+    assert a.round_label() == "Round 2"
+    a.more("#change")
+    a.page.once("dialog", lambda d: d.accept())
+    a.page.click("#start")
+    assert a.round_label() == "Round 1"
+
+
+@test
+def reset_asks_first(b):
+    a = App(b).start()
+    a.round([1, 2, 3, 4], caller=0)
+    a.page.once("dialog", lambda d: d.dismiss())
+    a.more("#reset")
+    assert a.round_label() == "Round 2"
+    a.page.once("dialog", lambda d: d.accept())
+    a.more("#reset")
+    assert a.round_label() == "Round 1" and a.total(0) == "0"
+
+
+# ---------- score entry ----------
+@test
+def sign_and_penalty_buttons(b):
+    a = App(b).start()
+    p = a.page
+    p.fill("#score-0", "")
+    p.click('[data-act="sign"][data-i="0"]')
+    assert p.input_value("#score-0") == "-"
+    p.fill("#score-0", "4")
+    p.click('[data-act="pen"][data-v="30"][data-i="0"]')
+    assert p.input_value("#score-0") == "34"
+    p.click('[data-act="sign"][data-i="0"]')
+    assert p.input_value("#score-0") == "-34"
+    assert p.locator('[data-v="50"]').count() == 0   # the app adds the +50 itself
+
+
+@test
+def invalid_score_blocks_save(b):
+    a = App(b).start()
+    a.enter([1, "x", 3, 4], caller=0)
+    a.page.click("#save")
+    assert a.round_label() == "Round 1" and a.page.locator("#score-1.invalid").count() == 1
+
+
+@test
+def enter_key_moves_on_and_saves_on_last(b):
+    a = App(b).start()
+    p = a.page
+    p.click("#call-0")
+    p.focus("#score-0")
+    p.keyboard.press("Enter")
+    assert p.evaluate("document.activeElement.id") == "score-1"
+    p.fill("#score-3", "7")
+    p.focus("#score-3")
+    p.keyboard.press("Enter")
+    assert a.round_label() == "Round 2"
+
+
+# ---------- finish, past games, share ----------
+@test
+def finish_game_saves_past_game_safely(b):
+    a = App(b).start(names=("<script>alert(1)</script>", "B", "C", "D"))
+    a.round([1, 2, 3, 4], caller=0)
+    a.page.once("dialog", lambda d: d.accept())
+    a.more("#finish")
+    assert a.page.locator("#setupView.active").count() == 1
+    a.page.click("#pastBox summary")
+    text = a.page.inner_text("#pastTable")
+    assert "<script>" in text and a.page.locator("#pastTable script").count() == 0
+    assert a.page.locator("#pastTable tbody tr").count() == 1 and "1✓" in text
+    a.reload()
+    assert a.page.locator("#pastBox").is_visible()
+    a.page.click("#pastBox summary")
+    a.page.once("dialog", lambda d: d.accept())
+    a.page.click("#clearPast")
+    assert a.page.locator("#pastBox").is_hidden()
+
+
+@test
+def finish_and_share_are_disabled_without_rounds(b):
+    a = App(b).start()
+    a.page.click("#more summary")
+    assert a.page.locator("#finish:disabled").count() == 1
+    assert a.page.locator("#share:disabled").count() == 1
+
+
+@test
+def share_text_has_standings_and_leader(b):
+    stub = ("Object.defineProperty(navigator,'share',{value:undefined,configurable:true});"
+            "window.__copied=null;Object.defineProperty(navigator,'clipboard',"
+            "{value:{writeText:t=>{window.__copied=t;return Promise.resolve()}},configurable:true});")
+    a = App(b, init_script=stub).start()
+    a.round([5, 8, 9, 12], caller=0)
+    a.more("#share")
+    text = a.page.evaluate("window.__copied")
+    assert text and "A: 5 (1 ✓ 0 ✗)" in text and "Leading: A" in text
+    assert "Tie: Tie" not in text
+
+
+@test
+def more_menu_closes_after_click_and_on_outside_click(b):
+    a = App(b).start()
+    a.page.click("#more summary")
+    assert a.page.evaluate("document.getElementById('more').open")
+    a.page.mouse.click(5, 300)
+    assert not a.page.evaluate("document.getElementById('more').open")
+
+
+# ---------- files and offline ----------
+@test
+def manifest_icon_and_page_links(b):
+    m = json.loads((ROOT / "manifest.webmanifest").read_text())
+    assert m["display"] == "standalone" and m["icons"] and m["start_url"]
+    ET.fromstring((ROOT / "icon.svg").read_text())
+    html = (ROOT / "index.html").read_text()
+    assert 'rel="manifest"' in html and "sw.js" in html
+    assert "addEventListener('fetch'" in (ROOT / "sw.js").read_text()
+
+
+@test
+def service_worker_registers_on_localhost(b):
+    srv, url = serve()
+    try:
+        a = App(b, url=url)
+        ready = a.page.evaluate(
+            "Promise.race([navigator.serviceWorker.ready.then(()=>true),"
+            "new Promise(r=>setTimeout(()=>r(false),8000))])")
+        assert ready is True
+        a.close()
+    finally:
+        srv.shutdown()
+
+
+@test
+def rules_guide_text_is_intact(b):
+    a = App(b)
+    a.page.click('[data-tab="play"]')
+    text = a.page.inner_text("#play")
+    for s in ("Auto-Kabbu", "Matching discards", "Kabbu called without the unique lowest total",
+              "+50 penalty"):
+        assert s in text, s
+
+
+def main():
+    failed = []
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for fn in TESTS:
+            try:
+                fn(browser)
+                print("PASS", fn.__name__)
+            except Exception as e:  # noqa: BLE001
+                failed.append(fn.__name__)
+                print("FAIL", fn.__name__, "-", repr(e)[:300])
+            finally:
+                App.close_all()
+        browser.close()
+    print(f"\n{len(TESTS) - len(failed)}/{len(TESTS)} passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
