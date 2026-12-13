@@ -516,6 +516,99 @@ def tabs_fit_on_one_line_on_a_phone(b):
     assert max(heights) < 60, heights
 
 
+# ---------- fast score entry on phones ----------
+@test
+def score_boxes_open_the_number_pad(b):
+    a = App(b).start()
+    modes = a.page.evaluate("[...document.querySelectorAll('.score')].map(e => e.inputMode)")
+    assert modes == ["numeric"] * 4, modes
+    # history cells keep the full keyboard, because the number pad has no minus key
+    a.round([1, 2, 3, 4], caller=0)
+    a.open_history()
+    assert a.page.evaluate("document.querySelector('.cell').inputMode") == "text"
+
+
+@test
+def tapping_a_score_selects_it_so_typing_replaces_it(b):
+    a = App(b).start()
+    a.page.click("#score-2")
+    a.page.wait_for_timeout(100)
+    sel = a.page.evaluate("(() => { const e = document.activeElement; return [e.selectionStart, e.selectionEnd, e.value.length]; })()")
+    assert sel == [0, 1, 1], sel
+    a.page.keyboard.type("12")
+    assert a.page.input_value("#score-2") == "12"
+
+
+@test
+def entry_bar_steps_through_players_and_finishes(b):
+    a = App(b, touch=True).start()
+    p = a.page
+    assert p.locator("#entryBar").is_hidden()
+    p.focus("#score-0")
+    assert p.locator("#entryBar").is_visible() and "Next · B" in p.inner_text("#barNext")
+    p.click("#barNext")
+    assert p.evaluate("document.activeElement.id") == "score-1"
+    p.click("#barNext"); p.click("#barNext")
+    assert p.evaluate("document.activeElement.id") == "score-3"
+    assert p.inner_text("#barNext").strip() == "Done"
+    p.click("#barNext")
+    assert p.evaluate("document.activeElement.tagName") == "BODY"
+    p.locator("#entryBar").wait_for(state="hidden")
+
+
+@test
+def entry_bar_sign_button_keeps_the_keyboard_and_flips_the_score(b):
+    a = App(b, touch=True).start()
+    p = a.page
+    p.focus("#score-1")
+    p.keyboard.type("1")
+    p.click("#barSign")
+    assert p.input_value("#score-1") == "-1"
+    assert p.evaluate("document.activeElement.id") == "score-1"       # keyboard stays open
+    p.click("#barSign")
+    assert p.input_value("#score-1") == "1"
+    p.fill("#score-1", "")
+    p.click("#barSign")
+    assert p.input_value("#score-1") == "-"
+
+
+@test
+def entry_bar_hides_other_floating_button_and_shows_only_on_touch(b):
+    a = App(b, touch=True).start()
+    a.page.focus("#score-0")
+    assert a.page.locator("#fab").is_hidden()
+    a.page.evaluate("document.activeElement.blur()")
+    a.page.locator("#entryBar").wait_for(state="hidden")
+    assert a.page.locator("#fab").is_visible()
+    d = App(b).start()                       # mouse and keyboard: no bar
+    d.page.focus("#score-0")
+    assert d.page.locator("#entryBar").is_hidden()
+
+
+@test
+def focused_score_stays_in_view_on_a_phone(b):
+    a = App(b, touch=True).start(names=tuple("ABCDEFGH"))
+    p = a.page
+    p.focus("#score-7")
+    p.wait_for_timeout(700)
+    box = p.locator("#score-7").bounding_box()
+    h = p.evaluate("window.innerHeight")
+    assert 0 <= box["y"] and box["y"] + box["height"] <= h - 60, (box, h)
+
+
+@test
+def entry_bar_flow_can_save_a_whole_round(b):
+    a = App(b, touch=True).start()
+    p = a.page
+    p.click("#call-0")
+    p.focus("#score-0")
+    for v in ("3", "9", "4", "7"):
+        p.keyboard.type(v)
+        p.click("#barNext")
+    p.click("#save")
+    assert [a.total(i) for i in range(4)] == ["3", "9", "4", "7"]
+
+
 # ---------- files and offline ----------
 @test
 def manifest_icon_and_page_links(b):

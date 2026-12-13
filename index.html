@@ -114,6 +114,12 @@ body[data-page="score"][data-view="board"] .fab{display:flex}
 .sheet{margin:auto auto 0;width:min(100%,640px);max-height:88dvh;border:0;border-radius:18px 18px 0 0;padding:14px;background:var(--bg);color:var(--ink);overflow:auto}
 .sheet::backdrop{background:#0006}
 .sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.entryBar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:8px;padding:8px 10px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 14px #0002}
+.entryBar .chip{min-height:46px;font-size:1rem}
+.entryBar #barSign{flex:0 0 72px}
+.entryBar #barNext{flex:1;background:var(--accent);border-color:var(--accent);color:#fff}
+body.entering .fab{display:none!important}
+body.entering .app{padding-bottom:150px}
 .sheetHead h2{font-size:1.25rem}
 .sheetHead .btn{flex:none}
 @media(max-width:700px){
@@ -220,6 +226,10 @@ body[data-page="score"][data-view="board"] .fab{display:flex}
 
 </section>
 </main>
+<div class="entryBar" id="entryBar" hidden>
+<button class="chip" id="barSign" type="button" aria-label="Flip sign of this score">±</button>
+<button class="chip" id="barNext" type="button">Next</button>
+</div>
 <button class="fab" id="fab" type="button" aria-haspopup="dialog">Cards</button>
 <dialog class="sheet" id="cardsSheet" aria-labelledby="sheetTitle">
 <div class="sheetHead"><h2 id="sheetTitle">Card powers</h2><button class="btn" id="sheetClose" type="button">Close</button></div>
@@ -403,7 +413,7 @@ body[data-page="score"][data-view="board"] .fab{display:flex}
         '<label for="name-' + i + '">Player ' + (i + 1) + '</label>' +
         '<input class="name" id="name-' + i + '" data-i="' + i + '" maxlength="30" value="' + esc(p) + '">' +
         '<label for="score-' + i + '" style="margin-top:12px">Card total</label>' +
-        '<input class="score" id="score-' + i + '" data-i="' + i + '" type="text" inputmode="text" autocomplete="off" value="0" aria-label="' + esc(p) + ' card total. Negative scores allowed.">' +
+        '<input class="score" id="score-' + i + '" data-i="' + i + '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="0" aria-label="' + esc(p) + ' card total. Negative scores allowed.">' +
         '<div class="quick">' +
         '<button type="button" class="chip" data-act="sign" data-i="' + i + '" aria-label="Flip sign">±</button>' +
         '<button type="button" class="chip" data-act="pen" data-v="30" data-i="' + i + '" aria-label="Add 30 point penalty">+30</button>' +
@@ -546,6 +556,65 @@ body[data-page="score"][data-view="board"] .fab{display:flex}
       }).join('') + '</tbody></table>';
   }
 
+  // ---------- score entry on phones ----------
+  var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  var bar = $('#entryBar');
+  function flipSign(el) {
+    var v = el.value.trim(), n = INT.test(v) ? Number(v) : NaN;
+    el.value = Number.isNaN(n) ? '-' : String(-n);
+    el.classList.remove('invalid');
+  }
+  function scoreEls() { return Array.prototype.slice.call(playersEl.querySelectorAll('.score')); }
+  function focusedScore() {
+    var a = document.activeElement;
+    return a && a.classList && a.classList.contains('score') ? a : null;
+  }
+  function placeBar() {
+    var vv = window.visualViewport;
+    if (!vv) return;
+    bar.style.bottom = Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + 'px';
+  }
+  function showCard(el) {
+    var c = el.closest('.player');
+    if (c && c.scrollIntoView) c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  function updateBar(el) {
+    var all = scoreEls(), i = all.indexOf(el);
+    $('#barNext').textContent = i === all.length - 1 ? 'Done' : 'Next · ' + state.players[i + 1];
+  }
+  playersEl.addEventListener('focusin', function (e) {
+    var el = e.target;
+    if (!el.classList.contains('score')) return;
+    try { el.select(); } catch (x) {}              // select the old value, so typing replaces it
+    setTimeout(function () {                       // iPhone needs it again one tick later
+      try { el.setSelectionRange(0, el.value.length); } catch (x) { el.select(); }
+    }, 0);
+    if (!coarse) return;
+    updateBar(el); bar.hidden = false; placeBar();
+    document.body.classList.add('entering');
+    setTimeout(function () { showCard(el); }, 250); // after the keyboard has opened
+  });
+  playersEl.addEventListener('focusout', function () {
+    setTimeout(function () {
+      if (focusedScore()) return;
+      bar.hidden = true; document.body.classList.remove('entering');
+    }, 0);
+  });
+  bar.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the keyboard open
+  $('#barSign').onclick = function () { var el = focusedScore(); if (el) flipSign(el); };
+  $('#barNext').onclick = function () {
+    var el = focusedScore(); if (!el) return;
+    var all = scoreEls(), i = all.indexOf(el);
+    if (i === all.length - 1) el.blur(); else all[i + 1].focus();
+  };
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', function () {
+      placeBar();
+      var el = focusedScore(); if (coarse && el) showCard(el);
+    });
+    window.visualViewport.addEventListener('scroll', placeBar);
+  }
+
   // ---------- events ----------
   countEl.onchange = function () { makeNameFields(); };
   $('#start').onclick = start;
@@ -576,7 +645,7 @@ body[data-page="score"][data-view="board"] .fab{display:flex}
     }
     var el = $('#score-' + i), v = el.value.trim(), n = INT.test(v) ? Number(v) : NaN;
     if (b.dataset.act === 'sign') {
-      el.value = Number.isNaN(n) ? '-' : String(-n);
+      flipSign(el);
     } else {
       el.value = String((Number.isNaN(n) ? 0 : n) + Number(b.dataset.v));
     }
