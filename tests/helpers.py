@@ -36,7 +36,7 @@ class App:
                 pass
         cls.opened = []
 
-    def __init__(self, browser, url=FILE_URL, init_script=None):
+    def __init__(self, browser, url=FILE_URL, init_script=None, tab="score"):
         self.ctx = browser.new_context(viewport={"width": 390, "height": 800})
         App.opened.append(self.ctx)
         if init_script:
@@ -45,7 +45,8 @@ class App:
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         self.page.goto(url)
-        self.page.click('[data-tab="score"]')
+        if tab:
+            self.page.click(f'.tab[data-tab="{tab}"]')
 
     def close(self):
         pass  # the runner closes every context after each test
@@ -91,7 +92,7 @@ class App:
 
     def reload(self):
         self.page.reload()
-        self.page.click('[data-tab="score"]')
+        self.page.click('.tab[data-tab="score"]')
 
     def open_history(self):
         if not self.page.locator("#historyBox").evaluate("e => e.open"):

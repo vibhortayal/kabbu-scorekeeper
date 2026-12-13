@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from playwright.sync_api import sync_playwright  # noqa: E402
-from helpers import ROOT, App, serve  # noqa: E402
+from helpers import FILE_URL, ROOT, App, serve  # noqa: E402
 
 TESTS = []
 
@@ -421,6 +421,101 @@ def more_menu_closes_after_click_and_on_outside_click(b):
     assert not a.page.evaluate("document.getElementById('more').open")
 
 
+# ---------- card powers ----------
+POWERS = [
+    ("A–6", "Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile."),
+    ("7–8", "Privately look at one card in your own grid, then discard the drawn card."),
+    ("9–10", "Privately look at one card in another player’s grid, then discard the drawn card."),
+    ("Jack", "Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack."),
+    ("Queen", "Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen."),
+    ("King", "Put the drawn King directly into the discard pile."),
+]
+
+
+def _rows(page, selector):
+    out = []
+    for li in page.locator(f"{selector} li.power").all():
+        rank = li.locator(".rank").inner_text().replace("Drawn card", "").strip()
+        out.append((rank, " ".join(li.locator(".powerBody p").inner_text().split())))
+    return out
+
+
+@test
+def card_powers_tab_has_the_six_rows_word_for_word(b):
+    a = App(b, tab="cards")
+    assert a.page.locator("#cardsPanel.active").count() == 1
+    assert _rows(a.page, "#powerList") == POWERS
+
+
+@test
+def card_powers_tab_works_with_keyboard(b):
+    a = App(b, tab=None)
+    a.page.focus('.tab[data-tab="cards"]')
+    a.page.keyboard.press("Enter")
+    assert a.page.locator("#cardsPanel.active").count() == 1
+    assert a.page.get_attribute('.tab[data-tab="cards"]', "aria-selected") == "true"
+    assert a.page.locator("#play.active, #score.active").count() == 0
+
+
+@test
+def card_powers_hash_opens_the_tab_and_keeps_tabs_in_view(b):
+    ctx = b.new_context(viewport={"width": 390, "height": 800})
+    App.opened.append(ctx)
+    pg = ctx.new_page()
+    pg.goto(FILE_URL + "#cards")
+    assert pg.locator("#cardsPanel.active").count() == 1
+    assert pg.evaluate("window.scrollY") == 0
+    pg.click('.tab[data-tab="play"]')
+    assert "#cards" not in pg.url
+
+
+@test
+def cards_button_only_shows_during_a_game(b):
+    a = App(b, tab="play")
+    assert a.page.locator("#fab").is_hidden()
+    a.page.click('.tab[data-tab="score"]')
+    assert a.page.locator("#fab").is_hidden()      # still on setup
+    a.page.click("#start")
+    assert a.page.locator("#fab").is_visible()
+    a.page.click('.tab[data-tab="cards"]')
+    assert a.page.locator("#fab").is_hidden()
+    a.page.click('.tab[data-tab="score"]')
+    assert a.page.locator("#fab").is_visible()
+
+
+@test
+def cards_sheet_opens_closes_and_keeps_typed_scores(b):
+    a = App(b).start()
+    a.page.fill("#score-1", "17")
+    a.page.click("#call-2")
+    a.page.click("#fab")
+    assert a.page.evaluate("document.getElementById('cardsSheet').open")
+    assert _rows(a.page, "#sheetBody") == POWERS
+    a.page.click("#sheetClose")
+    assert not a.page.evaluate("document.getElementById('cardsSheet').open")
+    a.page.click("#fab"); a.page.keyboard.press("Escape")
+    assert not a.page.evaluate("document.getElementById('cardsSheet').open")
+    a.page.click("#fab"); a.page.mouse.click(190, 20)          # backdrop
+    assert not a.page.evaluate("document.getElementById('cardsSheet').open")
+    assert a.page.input_value("#score-1") == "17"
+    assert a.page.get_attribute("#call-2", "aria-pressed") == "true"
+
+
+@test
+def page_ids_are_unique(b):
+    a = App(b, tab="cards")
+    dup = a.page.evaluate("""() => { const ids = [...document.querySelectorAll('[id]')].map(e => e.id);
+        return ids.filter((x, i) => ids.indexOf(x) !== i); }""")
+    assert dup == [], dup
+
+
+@test
+def tabs_fit_on_one_line_on_a_phone(b):
+    a = App(b, tab=None)
+    heights = a.page.evaluate("[...document.querySelectorAll('.tab')].map(t => t.getBoundingClientRect().height)")
+    assert max(heights) < 60, heights
+
+
 # ---------- files and offline ----------
 @test
 def manifest_icon_and_page_links(b):
@@ -449,7 +544,7 @@ def service_worker_registers_on_localhost(b):
 @test
 def rules_guide_text_is_intact(b):
     a = App(b)
-    a.page.click('[data-tab="play"]')
+    a.page.click('.tab[data-tab="play"]')
     text = a.page.inner_text("#play")
     for s in ("Auto-Kabbu", "Matching discards", "Kabbu called without the unique lowest total",
               "+50 penalty"):

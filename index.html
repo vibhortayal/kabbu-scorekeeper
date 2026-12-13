@@ -92,8 +92,35 @@ button,input,select{font:inherit;color:inherit}
 .pastTable th{background:#f4f2ed}
 .hint{margin-top:8px;color:var(--muted);font-size:.8rem}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#24231f;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cardsHead{margin-bottom:12px}
+.cardsHead h2{font-size:1.25rem}
+.cardsHead p{margin-top:4px;color:var(--muted);font-size:.9rem}
+.powers{list-style:none;padding:0;display:grid;gap:10px}
+.power{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rank{display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-weight:800;font-size:1.5rem;letter-spacing:-.02em;padding:10px 4px}
+.power:nth-child(2) .rank{background:#2f7d5b}
+.power:nth-child(3) .rank{background:#3a6ea5}
+.power:nth-child(4) .rank{background:#8a4fa0}
+.power:nth-child(5) .rank{background:#a12c7b}
+.power:nth-child(6) .rank{background:#6b6a63}
+.rank.word{font-size:1.05rem;letter-spacing:0}
+.powerBody{padding:12px 14px 12px 0}
+.powerTag{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:4px}
+.powerBody p{font-size:1.02rem;line-height:1.42}
+.fab{display:none;position:fixed;right:14px;bottom:16px;z-index:4;min-height:48px;padding:10px 18px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:800;box-shadow:0 6px 18px #0004;cursor:pointer;align-items:center;gap:8px}
+body[data-page="score"][data-view="board"] .fab{display:flex}
+.app{padding-bottom:84px}
+.sheet{margin:auto auto 0;width:min(100%,640px);max-height:88dvh;border:0;border-radius:18px 18px 0 0;padding:14px;background:var(--bg);color:var(--ink);overflow:auto}
+.sheet::backdrop{background:#0006}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheetHead h2{font-size:1.25rem}
+.sheetHead .btn{flex:none}
 @media(max-width:700px){
- .app{padding:10px}
+ .app{padding:10px;padding-bottom:84px}
+ .power{grid-template-columns:68px 1fr;gap:10px}
+ .rank{font-size:1.3rem}
+ .rank.word{font-size:1rem}
  .top{align-items:flex-start;flex-direction:column}
  .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
  .player{padding:7px}
@@ -106,20 +133,34 @@ button,input,select{font:inherit;color:inherit}
  .btn{flex:1;padding:8px}
  .more{flex:1}
  .more summary{width:100%}
+ .tab{flex:1;padding:9px 4px;font-size:.9rem;white-space:nowrap}
  .scoreboard{padding:7px}
 }
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="6d4c020c-affc-474c-aed2-271abfde1035"></script>
 </head>
-<body>
+<body data-page="play" data-view="setup">
 <main class="app">
 <header class="top"><div><h1>Kabbu</h1><p>How to play, scoring, and a simple scorekeeper.</p></div></header>
 <nav class="tabs" role="tablist">
 <button class="tab active" type="button" role="tab" aria-selected="true" data-tab="play">How to play</button>
 <button class="tab" type="button" role="tab" aria-selected="false" data-tab="score">Scorekeeper</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab="cards">Card powers</button>
 </nav>
 
 <section class="panel active" id="play"><div class="guide"><article class="card"><h2>Goal</h2><p>Kabbu is a 4-player memory card game. Keep the total value of the cards remaining in your grid as low as possible. The player with the lowest <strong>unique</strong> score wins the round.</p></article><article class="card"><h2>Set up</h2><ul><li>Deal each player 4 cards face down in a 2×2 grid.</li><li>At the beginning of the game, each player privately looks at their two bottom cards, then returns them face down.</li><li>Put the remaining cards in a draw pile and leave space beside it for a discard pile.</li></ul></article><article class="card"><h2>Taking a turn</h2><ol><li>Draw one card from the draw pile. You may not pick up or draw from the discard pile.</li><li>Keep all cards in your grid face down unless a rule specifically allows you to look at one.</li><li>Resolve the drawn card as follows:</li></ol><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Drawn card</th><th>What happens</th></tr></thead><tbody><tr><td>Ace–6</td><td>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</td></tr><tr><td>7–8</td><td>Privately look at one card in your own grid, then discard the drawn card.</td></tr><tr><td>9–10</td><td>Privately look at one card in another player’s grid, then discard the drawn card.</td></tr><tr><td>Jack</td><td>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</td></tr><tr><td>Queen</td><td>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</td></tr><tr><td>King</td><td>Put the drawn King directly into the discard pile.</td></tr></tbody></table></div></article><article class="card"><h2>Matching discards</h2><ul><li>Each time a card is placed in the discard pile, any player may discard a matching card from their own grid.</li><li>A player who tries to discard a nonmatching card receives a 30-point penalty.</li><li>Once all players are finished discarding matching cards from their own grids, they may try to discard a known matching card from another player’s grid.</li><li>When you discard a card from another player’s grid, you must give that player one card from your own grid in exchange.</li><li>A player with no cards in their own grid cannot discard a card from another player’s grid.</li><li>Cards removed by matching discards are placed in the discard pile.</li></ul></article><article class="card"><h2>Auto-Kabbu</h2><ul><li>If you discard all cards from your own grid, you must call <strong>Kabbu</strong> automatically on your next turn, with a score of 0.</li><li>If another player has a score of 0 or lower, the auto-Kabbu player loses the round.</li><li>Removing all of your cards is therefore not automatically a win; do it carefully.</li></ul></article><article class="card"><h2>Calling Kabbu</h2><ul><li>When you believe your grid has the lowest total, call <strong>Kabbu</strong>.</li><li>Everyone reveals the cards remaining in their grids and totals their scores.</li><li>The player with the lowest <strong>unique</strong> score wins the round.</li><li>If the player who calls Kabbu is tied for the lowest score or does not have the lowest score, they receive a 50-point penalty.</li></ul></article><article class="card"><h2>Card values and penalties</h2><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Card or event</th><th>Score</th></tr></thead><tbody><tr><td>Ace</td><td>−1</td></tr><tr><td>2–10</td><td>Face value</td></tr><tr><td>Jack and Queen</td><td>10</td></tr><tr><td>King</td><td>30</td></tr><tr><td>Looking at a card out of turn</td><td>+30 penalty</td></tr><tr><td>Incorrect matching discard</td><td>+30 penalty</td></tr><tr><td>Kabbu called without the unique lowest total</td><td>+50 penalty</td></tr></tbody></table></div></article></div></section>
+
+<section class="panel" id="cardsPanel">
+<div class="cardsHead"><h2>Card powers</h2><p>Draw a card, then do what its row says.</p></div>
+<ul class="powers" id="powerList">
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>A–6</span><div class="powerBody"><span class="powerTag">Replace</span><p>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</p></div></li>
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>7–8</span><div class="powerBody"><span class="powerTag">Look · your grid</span><p>Privately look at one card in your own grid, then discard the drawn card.</p></div></li>
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>9–10</span><div class="powerBody"><span class="powerTag">Look · another grid</span><p>Privately look at one card in another player’s grid, then discard the drawn card.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Jack</span><div class="powerBody"><span class="powerTag">Swap · no looking</span><p>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Queen</span><div class="powerBody"><span class="powerTag">Look, then swap</span><p>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>King</span><div class="powerBody"><span class="powerTag">Discard</span><p>Put the drawn King directly into the discard pile.</p></div></li>
+</ul>
+</section>
 
 <section class="panel" id="score">
 
@@ -179,6 +220,11 @@ button,input,select{font:inherit;color:inherit}
 
 </section>
 </main>
+<button class="fab" id="fab" type="button" aria-haspopup="dialog">Cards</button>
+<dialog class="sheet" id="cardsSheet" aria-labelledby="sheetTitle">
+<div class="sheetHead"><h2 id="sheetTitle">Card powers</h2><button class="btn" id="sheetClose" type="button">Close</button></div>
+<div id="sheetBody"></div>
+</dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -284,16 +330,23 @@ button,input,select{font:inherit;color:inherit}
 
   // ---------- views ----------
   var tabs = document.querySelectorAll('.tab'), panels = document.querySelectorAll('.panel');
+  function showTab(name) {
+    tabs.forEach(function (b) {
+      var on = b.dataset.tab === name;
+      b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (p) { p.classList.toggle('active', p.id === name || p.id === name + 'Panel'); });
+    document.body.dataset.page = name;
+  }
   tabs.forEach(function (btn) {
     btn.onclick = function () {
-      tabs.forEach(function (b) { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
-      panels.forEach(function (p) { p.classList.remove('active'); });
-      btn.classList.add('active'); btn.setAttribute('aria-selected', 'true');
-      document.getElementById(btn.dataset.tab).classList.add('active');
+      showTab(btn.dataset.tab);
+      try { history.replaceState(null, '', btn.dataset.tab === 'cards' ? '#cards' : location.pathname + location.search); } catch (e) {}
     };
   });
   var countEl = $('#playerCount'), nameFields = $('#nameFields'), playersEl = $('#players');
   function setView(v) {
+    document.body.dataset.view = v;
     $('#setupView').classList.toggle('active', v === 'setup');
     $('#boardView').classList.toggle('active', v === 'board');
   }
@@ -562,9 +615,19 @@ button,input,select{font:inherit;color:inherit}
     persist(); updateLive();
   });
 
+  // ---------- card powers sheet ----------
+  var sheet = $('#cardsSheet'), listCopy = $('#powerList').cloneNode(true);
+  listCopy.removeAttribute('id');
+  $('#sheetBody').appendChild(listCopy);
+  $('#fab').onclick = function () { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); };
+  $('#sheetClose').onclick = function () { sheet.close(); };
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
+
   // ---------- init ----------
   makeNameFields();
   if (state.started) { setView('board'); renderCards(); } else { openSetup(); }
+
+  if (location.hash === '#cards') showTab('cards');
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
