@@ -61,10 +61,10 @@ button,input,select{font:inherit;color:inherit}
 .score{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 4px;background:var(--field);text-align:center;font-size:1.5rem;font-weight:700;outline:none}
 .player>*{grid-row:1}
 .quick{grid-row:2;grid-column:1/-1;display:flex;gap:6px}
-.quick .chip{flex:0 0 auto;min-width:64px}
+.quick .chip{flex:0 0 auto;min-width:56px}
 .colsHead .tl{display:none}
 @media(pointer:coarse){.quick{display:none}}
-@media(min-width:701px){.colsHead,.player{grid-template-columns:minmax(0,1fr) 88px 146px 52px 70px}.quick{grid-row:1;grid-column:3}.callBtn{grid-column:4}.total{grid-column:5}.colsHead .tl{display:block}}
+@media(min-width:701px){.colsHead,.player{grid-template-columns:minmax(0,1fr) 88px 190px 52px 70px}.quick{grid-row:1;grid-column:3}.callBtn{grid-column:4}.total{grid-column:5}.colsHead .tl{display:block}}
 @media(min-width:701px) and (pointer:coarse){.colsHead,.player{grid-template-columns:minmax(0,1fr) 88px 52px 70px}.colsHead .tl{display:none}.callBtn{grid-column:3}.total{grid-column:4}}
 .chip{flex:1;border:1px solid var(--line);background:var(--soft);border-radius:8px;min-height:38px;font-weight:700;cursor:pointer}
 .callBtn{width:44px;height:44px;margin:0 auto;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--field);display:grid;place-items:center;font-size:1.3rem;font-weight:800;color:#fff;cursor:pointer}
@@ -151,7 +151,7 @@ button,input,select{font:inherit;color:inherit}
 .sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .entryBar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:8px;padding:8px 10px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 14px #0002}
 .entryBar .chip{min-height:46px;font-size:1rem}
-.entryBar #barSign,.entryBar #barPen{flex:0 0 64px}
+.entryBar #barSign,.entryBar #barPen,.entryBar #barPen50{flex:0 0 58px}
 .entryBar #barNext{flex:1;background:var(--accent);border-color:var(--accent);color:#fff}
 body.entering .app{padding-bottom:150px}
 .sheetHead h2{font-size:1.25rem}
@@ -260,7 +260,7 @@ body.entering .app{padding-bottom:150px}
 </details>
 </div>
 </header>
-<p class="boardHint">Enter each card total. Tap the circle for who called Kabbu. A failed Kabbu adds +50.</p>
+<p class="boardHint">Enter each card total. Tap the circle for who called Kabbu. Add any penalty to the card total yourself.</p>
 <div class="banner" id="banner" role="status" hidden></div>
 <section class="scoreboard">
 <div class="colsHead" aria-hidden="true"><span>Player</span><span>Card total</span><span class="tl">Tools</span><span>Called</span><span>Total</span></div>
@@ -270,7 +270,7 @@ body.entering .app{padding-bottom:150px}
 <details class="history" id="historyBox">
 <summary>Round history<span id="histCount"></span></summary>
 <div class="tableWrap" id="histTable"></div>
-<p class="hint">Tap a score to fix a typo. ✓ = successful Kabbu. ✗ = failed Kabbu (+50 is in the total). Tap ○ to change who called.</p>
+<p class="hint">Tap a score to fix a typo. ✓ = successful Kabbu. ✗ = failed Kabbu (add the penalty to the score yourself). Tap ○ to change who called.</p>
 </details>
 </section>
 
@@ -279,6 +279,7 @@ body.entering .app{padding-bottom:150px}
 <div class="entryBar" id="entryBar" hidden>
 <button class="chip" id="barSign" type="button" aria-label="Flip sign of this score">±</button>
 <button class="chip" id="barPen" type="button" aria-label="Add 30 point penalty">+30</button>
+<button class="chip" id="barPen50" type="button" aria-label="Add 50 point penalty">+50</button>
 <button class="chip" id="barNext" type="button">Next</button>
 </div>
 <dialog class="sheet" id="askSheet" aria-labelledby="askSheetTitle">
@@ -301,7 +302,6 @@ body.entering .app{padding-bottom:150px}
 (function () {
   'use strict';
   var KEY = 'kabbu.v2';
-  var PENALTY = 50;
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -408,13 +408,9 @@ body.entering .app{padding-bottom:150px}
     var c = r.scores[r.caller];
     return r.scores.every(function (s, i) { return i === r.caller || s > c; });
   }
-  function effective(r) {
-    var ok = callOk(r);
-    return r.scores.map(function (s, i) { return i === r.caller && !ok ? s + PENALTY : s; });
-  }
   function totals() {
     var t = state.players.map(function () { return 0; });
-    state.rounds.forEach(function (r) { effective(r).forEach(function (s, i) { t[i] += s; }); });
+    state.rounds.forEach(function (r) { r.scores.forEach(function (s, i) { t[i] += s; }); });
     return t;
   }
   function calls() {
@@ -538,6 +534,7 @@ body.entering .app{padding-bottom:150px}
         '<div class="quick">' +
         '<button type="button" class="chip" data-act="sign" data-i="' + i + '" aria-label="Flip sign">±</button>' +
         '<button type="button" class="chip" data-act="pen" data-v="30" data-i="' + i + '" aria-label="Add 30 point penalty">+30</button>' +
+        '<button type="button" class="chip" data-act="pen" data-v="50" data-i="' + i + '" aria-label="Add 50 point penalty">+50</button>' +
         '</div>' +
         '<button type="button" class="callBtn" id="call-' + i + '" data-act="call" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(p) + ' called Kabbu"><span aria-hidden="true"></span></button>' +
         '<div class="total" id="total-' + i + '"><strong>0</strong><small></small></div>' +
@@ -585,7 +582,7 @@ body.entering .app{padding-bottom:150px}
       var r = state.rounds[ri], ok = callOk(r);
       rows += '<tr><th scope="row">' + (ri + 1) + '</th>' + r.scores.map(function (s, pi) {
         var isC = pi === r.caller, nm = esc(state.players[pi]);
-        var mark = isC ? (ok ? '✓' : '✗+' + PENALTY) : '○';
+        var mark = isC ? (ok ? '✓' : '✗') : '○';
         var label = isC ? 'Round ' + (ri + 1) + ': ' + nm + ' called Kabbu, ' + (ok ? 'successful' : 'failed')
                         : 'Round ' + (ri + 1) + ': set ' + nm + ' as the caller';
         return '<td class="' + (isC ? (ok ? 'cok' : 'cbad') : '') + '">' +
@@ -615,7 +612,7 @@ body.entering .app{padding-bottom:150px}
     var ok = callOk(round);
     state.rounds.push(round);
     persist(); renderCards();
-    toast(state.players[round.caller] + (ok ? ': successful Kabbu' : ': failed Kabbu, +' + PENALTY));
+    toast(state.players[round.caller] + (ok ? ': successful Kabbu' : ': failed Kabbu. Add the penalty to the total.'));
     var first = $('#score-0'); if (first) first.select();
   }
   function undo() {
@@ -723,11 +720,13 @@ body.entering .app{padding-bottom:150px}
   });
   bar.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the keyboard open
   $('#barSign').onclick = function () { var el = focusedScore(); if (el) flipSign(el); };
-  $('#barPen').onclick = function () {
+  function barPenalty(v) {
     var el = focusedScore(); if (!el) return;
-    var v = el.value.trim(), n = INT.test(v) ? Number(v) : NaN;
-    el.value = String((Number.isNaN(n) ? 0 : n) + 30); el.classList.remove('invalid');
-  };
+    var t = el.value.trim(), n = INT.test(t) ? Number(t) : NaN;
+    el.value = String((Number.isNaN(n) ? 0 : n) + v); el.classList.remove('invalid');
+  }
+  $('#barPen').onclick = function () { barPenalty(30); };
+  $('#barPen50').onclick = function () { barPenalty(50); };
   $('#barNext').onclick = function () {
     var el = focusedScore(); if (!el) return;
     var all = scoreEls(), i = all.indexOf(el);
@@ -940,7 +939,7 @@ body.entering .app{padding-bottom:150px}
     { id: 'penalties', q: 'What are the penalties?', from: 'Card values and penalties', k3: ['penalty'],
       a: 'Looking at a card out of turn: +30. Incorrect matching discard: +30. Kabbu called without the unique lowest total: +50.' },
     { id: 'appfail', q: 'How does the app score a failed Kabbu?', from: 'Scorekeeper', k3: ['app', 'scorekeeper', 'tracker', 'track'],
-      a: 'You pick who called Kabbu in each round. If the caller does not have the unique lowest total, the app adds +50 to the caller only. Everyone else keeps the real card total. The app also counts successful and failed Kabbus for each player.' },
+      a: 'You pick who called Kabbu in each round. The app counts the call as successful if the caller has the unique lowest total. If not, it counts a failed Kabbu. The app does not add any penalty. Add the 50 points to the caller card total yourself, with the +50 button. The app also counts successful and failed Kabbus for each player.' },
     { id: 'endscore', q: 'How does the end score work?', from: 'Scorekeeper', k3: ['end', 'target', 'limit', 'finish'],
       a: 'You can set an optional end score when you start. When a player reaches it, a banner shows the result. The lowest total wins. If totals are tied, the player with more successful Kabbus wins. If that is also tied, fewer failed Kabbus wins. If still tied, play one more round.' },
     { id: 'fix', q: 'How do I fix a wrong score?', from: 'Scorekeeper', k3: ['fix', 'typo', 'edit', 'undo', 'correct', 'mistake', 'enter', 'change'],

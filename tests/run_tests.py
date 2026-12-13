@@ -29,7 +29,7 @@ def caller_unique_lowest_succeeds(b):
 def caller_tied_with_one_other_fails(b):
     a = App(b).start()
     a.round([5, 5, 9, 12], caller=0)
-    assert a.total(0) == "55" and a.total(1) == "5"
+    assert a.total(0) == "5" and a.total(1) == "5"
     assert "0 ✓" in a.calls(0) and "1 ✗" in a.calls(0)
 
 
@@ -37,14 +37,15 @@ def caller_tied_with_one_other_fails(b):
 def caller_tied_with_two_others_fails(b):
     a = App(b).start()
     a.round([5, 5, 5, 12], caller=0)
-    assert [a.total(i) for i in range(4)] == ["55", "5", "5", "12"]
+    assert [a.total(i) for i in range(4)] == ["5", "5", "5", "12"]
 
 
 @test
 def caller_not_lowest_fails(b):
     a = App(b).start()
     a.round([9, 5, 7, 12], caller=0)
-    assert [a.total(i) for i in range(4)] == ["59", "5", "7", "12"]
+    assert [a.total(i) for i in range(4)] == ["9", "5", "7", "12"]
+    assert "1 ✗" in a.calls(0)
 
 
 @test
@@ -58,7 +59,7 @@ def tie_among_others_gives_caller_no_penalty_when_caller_lowest(b):
 def auto_kabbu_fails_when_someone_has_zero_or_less(b):
     a = App(b).start()
     a.round([0, -1, 8, 9], caller=0)
-    assert a.total(0) == "50" and a.total(1) == "-1"
+    assert a.total(0) == "0" and a.total(1) == "-1" and "1 ✗" in a.calls(0)
 
 
 @test
@@ -120,7 +121,7 @@ def tie_break_more_successful_kabbus(b):
 def tie_break_fewer_failed_kabbus(b):
     a = App(b).start(target=60)
     a.round([10, 10, 20, 20], caller=1)   # B fails
-    a.round([50, 0, 60, 60], caller=2)    # C fails; A and B both at 60
+    a.round([50, 50, 60, 60], caller=2)  # C fails; A and B both at 60
     assert a.total(0) == a.total(1) == "60"
     assert a.banner() == "End score reached. A wins with 60 on tie-break (0 failed vs 1)."
 
@@ -183,7 +184,7 @@ def edit_past_score_rechecks_penalty(b):
     c = a.page.locator('.cell[data-r="0"][data-p="0"]')
     c.fill("8")
     c.blur()
-    assert a.total(0) == "58" and "1 ✗" in a.calls(0)
+    assert a.total(0) == "8" and "1 ✗" in a.calls(0)
 
 
 @test
@@ -204,7 +205,7 @@ def change_caller_in_history(b):
     a.round([5, 8, 9, 12], caller=0)
     a.open_history()
     a.page.click('button.mk[data-r="0"][data-p="1"]')   # B was not lowest, now the caller
-    assert a.total(0) == "5" and a.total(1) == "58"
+    assert a.total(0) == "5" and a.total(1) == "8" and "1 ✗" in a.calls(1)
 
 
 @test
@@ -346,7 +347,9 @@ def sign_and_penalty_buttons(b):
     assert p.input_value("#score-0") == "34"
     p.click('[data-act="sign"][data-i="0"]')
     assert p.input_value("#score-0") == "-34"
-    assert p.locator('[data-v="50"]').count() == 0   # the app adds the +50 itself
+    p.fill("#score-0", "4")
+    p.click('[data-act="pen"][data-v="50"][data-i="0"]')
+    assert p.input_value("#score-0") == "54"
 
 
 @test
@@ -1026,6 +1029,42 @@ def no_horizontal_overflow_on_a_phone(b):
 def restore_from_code_is_a_link_on_setup(b):
     a = App(b)
     assert "linkBtn" in a.page.get_attribute("#restoreSetup", "class")
+
+# ---------- no automatic penalty ----------
+@test
+def failed_kabbu_adds_no_automatic_penalty(b):
+    a = App(b).start()
+    a.round([12, 5, 7, 9], caller=0)
+    assert a.total(0) == "12" and "1 ✗" in a.calls(0)
+    assert "Add the penalty" in a.page.inner_text("#toast")
+
+
+@test
+def player_adds_the_penalty_with_the_plus_50_chip(b):
+    a = App(b).start()
+    a.page.fill("#score-0", "12")
+    a.page.click('[data-act="pen"][data-v="50"][data-i="0"]')
+    assert a.page.input_value("#score-0") == "62"
+    a.enter([62, 5, 7, 9], caller=0)
+    a.page.click("#save")
+    assert a.total(0) == "62" and "1 ✗" in a.calls(0)
+
+
+@test
+def entry_bar_has_a_plus_50_button(b):
+    a = App(b, touch=True).start()
+    a.page.focus("#score-1")
+    a.page.fill("#score-1", "4")
+    a.page.click("#barPen50")
+    assert a.page.input_value("#score-1") == "54"
+
+
+@test
+def history_mark_for_failed_kabbu_has_no_penalty_text(b):
+    a = App(b).start()
+    a.round([12, 5, 7, 9], caller=0)
+    a.open_history()
+    assert a.page.locator("button.mk").nth(0).inner_text().strip() == "✗"
 
 
 
