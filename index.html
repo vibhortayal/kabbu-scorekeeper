@@ -111,8 +111,6 @@ button,input,select{font:inherit;color:inherit}
 .powerBody{padding:12px 14px 12px 0}
 .powerTag{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:4px}
 .powerBody p{font-size:1.02rem;line-height:1.42}
-.fab{display:none;position:fixed;right:14px;bottom:16px;z-index:4;min-height:48px;padding:10px 18px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:800;box-shadow:0 6px 18px #0004;cursor:pointer;align-items:center;gap:8px}
-body[data-page="score"][data-view="board"] .fab{display:flex}
 .app{padding-bottom:84px}
 .sheet{margin:auto auto 0;width:min(100%,640px);max-height:88dvh;border:0;border-radius:18px 18px 0 0;padding:14px;background:var(--bg);color:var(--ink);overflow:auto}
 .sheet::backdrop{background:#0006}
@@ -121,7 +119,6 @@ body[data-page="score"][data-view="board"] .fab{display:flex}
 .entryBar .chip{min-height:46px;font-size:1rem}
 .entryBar #barSign{flex:0 0 72px}
 .entryBar #barNext{flex:1;background:var(--accent);border-color:var(--accent);color:#fff}
-body.entering .fab{display:none!important}
 body.entering .app{padding-bottom:150px}
 .sheetHead h2{font-size:1.25rem}
 .sheetHead .btn{flex:none}
@@ -162,12 +159,12 @@ body.entering .app{padding-bottom:150px}
 <section class="panel" id="cardsPanel">
 <div class="cardsHead"><h2>Card powers</h2><p>Draw a card, then do what its row says.</p></div>
 <ul class="powers" id="powerList">
-<li class="power"><span class="rank"><span class="sr">Drawn card </span>A–6</span><div class="powerBody"><span class="powerTag">Replace</span><p>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</p></div></li>
-<li class="power"><span class="rank"><span class="sr">Drawn card </span>7–8</span><div class="powerBody"><span class="powerTag">Look · your grid</span><p>Privately look at one card in your own grid, then discard the drawn card.</p></div></li>
-<li class="power"><span class="rank"><span class="sr">Drawn card </span>9–10</span><div class="powerBody"><span class="powerTag">Look · another grid</span><p>Privately look at one card in another player’s grid, then discard the drawn card.</p></div></li>
-<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Jack</span><div class="powerBody"><span class="powerTag">Swap · no looking</span><p>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</p></div></li>
-<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Queen</span><div class="powerBody"><span class="powerTag">Look, then swap</span><p>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</p></div></li>
-<li class="power"><span class="rank word"><span class="sr">Drawn card </span>King</span><div class="powerBody"><span class="powerTag">Discard</span><p>Put the drawn King directly into the discard pile.</p></div></li>
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>A–6</span><div class="powerBody"><span class="powerTag">Replace</span><p>Swap with one of your cards.</p></div></li>
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>7–8</span><div class="powerBody"><span class="powerTag">Look · your grid</span><p>Look at one of your cards.</p></div></li>
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>9–10</span><div class="powerBody"><span class="powerTag">Look · another grid</span><p>Look at one card of another player.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Jack</span><div class="powerBody"><span class="powerTag">Swap · no looking</span><p>Swap one of your cards with one of another player’s cards. Do not look.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Queen</span><div class="powerBody"><span class="powerTag">Look, then swap</span><p>Look at one of your cards and one of another player’s cards. Swap them.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>King</span><div class="powerBody"><span class="powerTag">Discard</span><p>Discard it.</p></div></li>
 </ul>
 </section>
 
@@ -239,11 +236,6 @@ body.entering .app{padding-bottom:150px}
 <button class="chip" id="barSign" type="button" aria-label="Flip sign of this score">±</button>
 <button class="chip" id="barNext" type="button">Next</button>
 </div>
-<button class="fab" id="fab" type="button" aria-haspopup="dialog">Cards</button>
-<dialog class="sheet" id="cardsSheet" aria-labelledby="sheetTitle">
-<div class="sheetHead"><h2 id="sheetTitle">Card powers</h2><button class="btn" id="sheetClose" type="button">Close</button></div>
-<div id="sheetBody"></div>
-</dialog>
 <dialog class="sheet" id="backupSheet" aria-labelledby="backupTitle">
 <div class="sheetHead"><h2 id="backupTitle">Backup and restore</h2><button class="btn" id="backupClose" type="button">Close</button></div>
 <p class="hint">A game code holds the whole game: players, rounds and past games. Keep it in your notes or send it to yourself. Paste it here on any phone to continue.</p>
@@ -764,14 +756,6 @@ body.entering .app{padding-bottom:150px}
     state.rounds[r].caller = p;
     persist(); updateLive();
   });
-
-  // ---------- card powers sheet ----------
-  var sheet = $('#cardsSheet'), listCopy = $('#powerList').cloneNode(true);
-  listCopy.removeAttribute('id');
-  $('#sheetBody').appendChild(listCopy);
-  $('#fab').onclick = function () { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); };
-  $('#sheetClose').onclick = function () { sheet.close(); };
-  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
 
   // ---------- backup and restore ----------
   var CODE_PREFIX = 'KABBU1.';
