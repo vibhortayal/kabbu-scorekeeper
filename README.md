@@ -12,7 +12,7 @@ A browser scorekeeper and rules guide for the card game Kabbu (2–8 players). O
 - Saves the game in the browser, so a refresh does not lose scores
 - Round history as a collapsible table; tap a score to fix a typo, tap ○ to change the caller; undo last round
 - Quick buttons for the ± sign and the +30 penalty
-- "Card powers" tab: what each drawn card does, for a quick look during play. A floating "Cards" button opens it as a sheet without leaving the scorekeeper. Open it directly with `#cards`
+- "Card powers" tab: what each drawn card does, for a quick look during play. Open it directly with `#cards`
 - Finish a game to keep it in Past games; share the standings as text
 - Installable and works offline (PWA)
 

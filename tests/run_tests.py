@@ -423,12 +423,12 @@ def more_menu_closes_after_click_and_on_outside_click(b):
 
 # ---------- card powers ----------
 POWERS = [
-    ("A–6", "Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile."),
-    ("7–8", "Privately look at one card in your own grid, then discard the drawn card."),
-    ("9–10", "Privately look at one card in another player’s grid, then discard the drawn card."),
-    ("Jack", "Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack."),
-    ("Queen", "Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen."),
-    ("King", "Put the drawn King directly into the discard pile."),
+    ("A–6", "Swap with one of your cards."),
+    ("7–8", "Look at one of your cards."),
+    ("9–10", "Look at one card of another player."),
+    ("Jack", "Swap one of your cards with one of another player’s cards. Do not look."),
+    ("Queen", "Look at one of your cards and one of another player’s cards. Swap them."),
+    ("King", "Discard it."),
 ]
 
 
@@ -441,7 +441,7 @@ def _rows(page, selector):
 
 
 @test
-def card_powers_tab_has_the_six_rows_word_for_word(b):
+def card_powers_tab_has_the_six_short_rows(b):
     a = App(b, tab="cards")
     assert a.page.locator("#cardsPanel.active").count() == 1
     assert _rows(a.page, "#powerList") == POWERS
@@ -470,35 +470,10 @@ def card_powers_hash_opens_the_tab_and_keeps_tabs_in_view(b):
 
 
 @test
-def cards_button_only_shows_during_a_game(b):
-    a = App(b, tab="play")
-    assert a.page.locator("#fab").is_hidden()
-    a.page.click('.tab[data-tab="score"]')
-    assert a.page.locator("#fab").is_hidden()      # still on setup
-    a.page.click("#start")
-    assert a.page.locator("#fab").is_visible()
-    a.page.click('.tab[data-tab="cards"]')
-    assert a.page.locator("#fab").is_hidden()
-    a.page.click('.tab[data-tab="score"]')
-    assert a.page.locator("#fab").is_visible()
-
-
-@test
-def cards_sheet_opens_closes_and_keeps_typed_scores(b):
+def score_tab_has_no_floating_cards_button_or_sheet(b):
     a = App(b).start()
-    a.page.fill("#score-1", "17")
-    a.page.click("#call-2")
-    a.page.click("#fab")
-    assert a.page.evaluate("document.getElementById('cardsSheet').open")
-    assert _rows(a.page, "#sheetBody") == POWERS
-    a.page.click("#sheetClose")
-    assert not a.page.evaluate("document.getElementById('cardsSheet').open")
-    a.page.click("#fab"); a.page.keyboard.press("Escape")
-    assert not a.page.evaluate("document.getElementById('cardsSheet').open")
-    a.page.click("#fab"); a.page.mouse.click(190, 20)          # backdrop
-    assert not a.page.evaluate("document.getElementById('cardsSheet').open")
-    assert a.page.input_value("#score-1") == "17"
-    assert a.page.get_attribute("#call-2", "aria-pressed") == "true"
+    assert a.page.locator("#fab").count() == 0 and a.page.locator("#cardsSheet").count() == 0
+    assert a.page.locator("#powerList").count() == 1   # the list lives only in the Card powers tab
 
 
 @test
@@ -573,13 +548,10 @@ def entry_bar_sign_button_keeps_the_keyboard_and_flips_the_score(b):
 
 
 @test
-def entry_bar_hides_other_floating_button_and_shows_only_on_touch(b):
+def entry_bar_shows_only_on_touch(b):
     a = App(b, touch=True).start()
     a.page.focus("#score-0")
-    assert a.page.locator("#fab").is_hidden()
-    a.page.evaluate("document.activeElement.blur()")
-    a.page.locator("#entryBar").wait_for(state="hidden")
-    assert a.page.locator("#fab").is_visible()
+    assert a.page.locator("#entryBar").is_visible()
     d = App(b).start()                       # mouse and keyboard: no bar
     d.page.focus("#score-0")
     assert d.page.locator("#entryBar").is_hidden()
