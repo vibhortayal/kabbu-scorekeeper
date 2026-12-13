@@ -810,6 +810,109 @@ def backup_sheet_opens_and_closes_from_both_places(b):
     assert not a.page.evaluate("document.getElementById('backupSheet').open")
 
 
+ASK_CASES = [("what does a queen do","queen"),("what happens when i draw a king","king"),("jack power","jack"),("what does a 3 do","p16"),("what does an ace do","p16"),("what does a three do","p16"),("what does a 7 do","p78"),("what does 10 do","p910"),
+("how much is a king worth","values"),("how many points is an ace","values"),("what is a jack worth","values"),("what is the value of a queen","values"),
+("what if two people tie","tie"),("scores are tied who wins","tie"),("what happens if i call kabbu and lose","failcall"),("called kabbu but not lowest","failcall"),
+("penalty for wrong discard","wrongmatch"),("what if i discard a card that does not match","wrongmatch"),("how does matching work","match"),
+("can i pick from the discard pile","pile"),("can i take from discard","pile"),("how do i deal","setup"),("how do i set up","setup"),
+("how many players","players"),("what is auto kabbu","auto"),("when can i call kabbu","callwhen"),("what happens after kabbu is called","aftercall"),
+("what are the penalties","penalties"),("how do i win","goal"),("what is the goal","goal"),("i have no cards left","nocards"),
+("can i look at my cards","look"),("what if i peek out of turn","outofturn"),("how does the app handle a failed kabbu","appfail"),
+("how does the game end","endscore"),("what is the end score","endscore"),("i entered a wrong score","fix"),("how do i undo","fix"),
+("how do i save my game","save"),("how do i backup","save"),("how to share","share"),("start a new game","newgame"),("what is kabbu","what"),
+("discard from another players grid","othergrid"),("what happens on my turn","turn"),
+("what is the weather","none"),("how to cook rice","none"),("asdf","none"),("who starts first","none"),("how many cards in the deck","none"),("what is the capital of france","none")]
+
+
+def _ask(a, text):
+    a.page.fill("#askInput", text)
+    a.page.press("#askInput", "Enter")
+    return a.page.get_attribute("#askAnswer", "data-id")
+
+
+# ---------- rules helper ----------
+@test
+def rules_helper_answers_many_ways_of_asking(b):
+    a = App(b, tab="play")
+    bad = [(q, exp, got) for q, exp in ASK_CASES if (got := _ask(a, q)) != exp]
+    assert not bad, bad
+    assert not a.errors
+
+
+@test
+def rules_helper_every_listed_question_finds_its_own_answer(b):
+    a = App(b, tab="play")
+    n = a.page.locator("#askList button").count()
+    assert n >= 30
+    for i in range(n):
+        btn = a.page.locator("#askList button").nth(i)
+        q = btn.text_content()
+        a.page.fill("#askInput", q)
+        a.page.press("#askInput", "Enter")
+        shown = a.page.inner_text("#askAnswer h3")
+        assert shown == q, (q, shown)
+        btn.evaluate("e => e.click()")
+        assert a.page.inner_text("#askAnswer h3") == q
+
+
+@test
+def rules_helper_says_it_does_not_know_and_offers_questions(b):
+    a = App(b, tab="play")
+    assert _ask(a, "who starts first") == "none"
+    assert "do not know" in a.page.inner_text("#askAnswer")
+    assert a.page.locator("#askAnswer button").count() >= 3
+    a.page.locator("#askAnswer button").first.click()
+    assert a.page.get_attribute("#askAnswer", "data-id") not in ("none", "")
+
+
+@test
+def rules_helper_empty_question_hides_answer_and_chips_work(b):
+    a = App(b, tab="play")
+    assert a.page.locator("#askAnswer").is_hidden()
+    a.page.locator("#askChips button").first.click()
+    assert a.page.locator("#askAnswer").is_visible()
+    a.page.fill("#askInput", "   ")
+    a.page.press("#askInput", "Enter")
+    assert a.page.locator("#askAnswer").is_hidden()
+
+
+@test
+def rules_helper_is_the_same_every_time_and_works_offline(b):
+    a = App(b, tab="play")
+    first = [(_ask(a, q), a.page.inner_text("#askAnswer")) for q, _ in ASK_CASES]
+    a.page.reload()
+    a.page.click('.tab[data-tab="play"]')
+    again = [(_ask(a, q), a.page.inner_text("#askAnswer")) for q, _ in ASK_CASES]
+    assert first == again
+    assert "fetch(" not in (ROOT / "index.html").read_text()
+
+
+@test
+def rules_helper_answers_agree_with_the_written_rules(b):
+    a = App(b, tab="play")
+    rules = " ".join(a.page.inner_text("#play .guide").split())
+    for q, want in (("what does a queen do", None), ("what does a king do", None), ("what does a jack do", None),
+                    ("what does a 7 do", None), ("what does a 9 do", None), ("what does an ace do", None)):
+        _ask(a, q)
+        ans = " ".join(a.page.inner_text("#askAnswer p").split())
+        body = ans.split(": ", 1)[1]
+        assert body in rules, (q, body)
+    for q, bits in (("what are the penalties", ("+30", "+30", "+50")), ("how much is a king worth", ("King 30", "Jack and Queen 10", "Ace −1"))):
+        _ask(a, q)
+        text = a.page.inner_text("#askAnswer")
+        assert all(x in text for x in bits), (q, text)
+    for fact in ("30-point penalty", "50-point penalty", "score of 0"):
+        assert fact in rules, fact
+
+
+@test
+def rules_helper_does_not_change_the_rules_text(b):
+    a = App(b, tab="play")
+    text = a.page.inner_text("#play .guide")
+    for s in ("Auto-Kabbu", "Matching discards", "Calling Kabbu", "Card values and penalties"):
+        assert s in text, s
+
+
 def main():
     failed = []
     with sync_playwright() as p:
