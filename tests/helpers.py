@@ -36,8 +36,9 @@ class App:
                 pass
         cls.opened = []
 
-    def __init__(self, browser, url=FILE_URL, init_script=None, tab="score"):
-        self.ctx = browser.new_context(viewport={"width": 390, "height": 800})
+    def __init__(self, browser, url=FILE_URL, init_script=None, tab="score", touch=False):
+        self.ctx = browser.new_context(viewport={"width": 390, "height": 800},
+                                       has_touch=touch, is_mobile=touch)
         App.opened.append(self.ctx)
         if init_script:
             self.ctx.add_init_script(init_script)
