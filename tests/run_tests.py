@@ -912,6 +912,122 @@ def rules_helper_does_not_change_the_rules_text(b):
     for s in ("Auto-Kabbu", "Matching discards", "Calling Kabbu", "Card values and penalties"):
         assert s in text, s
 
+# ---------- UI overhaul ----------
+@test
+def score_rows_are_compact_with_a_column_header(b):
+    a = App(b, touch=True).start()
+    assert a.page.locator(".colsHead").count() == 1
+    h = [a.page.locator(f"#name-{i}").evaluate("e => e.closest('.player').getBoundingClientRect().height") for i in range(4)]
+    assert max(h) < 90, h
+    assert a.page.locator("#call-0").evaluate("e => e.getBoundingClientRect().width") <= 48
+
+
+@test
+def caller_is_a_radio_style_circle(b):
+    a = App(b).start()
+    a.page.click("#call-1")
+    assert a.page.inner_text("#call-1").strip() == "✓"
+    assert a.page.inner_text("#call-0").strip() == ""
+    assert "called Kabbu" in a.page.get_attribute("#call-1", "aria-label")
+
+
+@test
+def tool_chips_do_not_shift_the_layout_on_focus(b):
+    a = App(b).start()
+    y0 = a.page.locator("#total-3").evaluate("e => e.getBoundingClientRect().top")
+    a.page.focus("#score-0")
+    y1 = a.page.locator("#total-3").evaluate("e => e.getBoundingClientRect().top")
+    assert y0 == y1
+
+
+@test
+def entry_bar_has_a_plus_30_button(b):
+    a = App(b, touch=True).start()
+    a.page.focus("#score-1")
+    a.page.fill("#score-1", "4")
+    a.page.click("#barPen")
+    assert a.page.input_value("#score-1") == "34"
+
+
+@test
+def bottom_tab_bar_on_phone_and_top_on_desktop(b):
+    a = App(b, tab=None)
+    assert a.page.locator(".tabs").evaluate("e => getComputedStyle(e).position") == "fixed"
+    ctx = b.new_context(viewport={"width": 1000, "height": 800})
+    App.opened.append(ctx)
+    pg = ctx.new_page()
+    pg.goto(FILE_URL)
+    assert pg.locator(".tabs").evaluate("e => getComputedStyle(e).position") != "fixed"
+
+
+@test
+def dark_mode_uses_dark_colors(b):
+    ctx = b.new_context(viewport={"width": 390, "height": 800}, color_scheme="dark")
+    App.opened.append(ctx)
+    pg = ctx.new_page()
+    pg.goto(FILE_URL)
+    bg = pg.evaluate("getComputedStyle(document.body).backgroundColor")
+    r, g, bl = [int(x) for x in bg[bg.index("(") + 1:bg.index(")")].split(",")[:3]]
+    assert r < 60 and g < 60 and bl < 60, bg
+    assert pg.locator('meta[name="theme-color"]').count() == 2
+
+
+@test
+def keep_screen_on_toggle_uses_wake_lock(b):
+    stub = ("window.__locks=0;Object.defineProperty(navigator,'wakeLock',{value:{request:function(){window.__locks++;"
+            "return Promise.resolve({release:function(){return Promise.resolve()},addEventListener:function(){}})}}});")
+    a = App(b, init_script=stub).start()
+    a.more("#wake")
+    assert a.page.evaluate("window.__locks") == 1
+    assert a.page.evaluate("localStorage.getItem('kabbu.wake')") == "1"
+    a.more("#wake")
+    assert a.page.evaluate("localStorage.getItem('kabbu.wake')") == "0"
+
+
+@test
+def keep_screen_on_hidden_without_wake_lock(b):
+    a = App(b, init_script="Object.defineProperty(navigator,'wakeLock',{value:undefined})").start()
+    a.page.click("#more summary")
+    assert not a.page.locator("#wake").is_visible()
+
+
+@test
+def rules_helper_chip_shows_answer_and_all_sheet_opens(b):
+    a = App(b, tab="play")
+    a.page.click("#askChips button >> nth=0")
+    assert a.page.is_visible("#askAnswer")
+    a.page.click("#askAll")
+    assert a.page.evaluate("document.querySelector('#askSheet').open")
+    a.page.click("#askList button >> nth=2")
+    assert not a.page.evaluate("document.querySelector('#askSheet').open")
+    assert a.page.get_attribute("#askAnswer", "data-id")
+
+
+@test
+def rules_helper_clear_button_resets(b):
+    a = App(b, tab="play")
+    a.page.fill("#askInput", "queen")
+    assert a.page.is_visible("#askClear")
+    a.page.press("#askInput", "Enter")
+    assert a.page.is_visible("#askAnswer")
+    a.page.click("#askClear")
+    assert a.page.input_value("#askInput") == ""
+    assert not a.page.is_visible("#askAnswer")
+
+
+@test
+def no_horizontal_overflow_on_a_phone(b):
+    for tab in ("play", "score", "cards"):
+        a = App(b, tab=tab, touch=True)
+        assert a.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"), tab
+
+
+@test
+def restore_from_code_is_a_link_on_setup(b):
+    a = App(b)
+    assert "linkBtn" in a.page.get_attribute("#restoreSetup", "class")
+
+
 
 def main():
     failed = []
