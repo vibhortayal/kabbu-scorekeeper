@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#006b70">
+<meta name="theme-color" content="#006b70" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141519" media="(prefers-color-scheme: dark)">
 <title>Kabbu Scorekeeper</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-:root{--bg:#f6f5f1;--card:#fffefa;--ink:#24231f;--muted:#716f68;--line:#ddd9d1;--accent:#006b70;--lead:#3d7924;--danger:#a12c7b;font-family:system-ui,sans-serif}
+:root{color-scheme:light dark;--bg:#f6f5f1;--card:#fffefa;--ink:#24231f;--muted:#66645d;--line:#ddd9d1;--accent:#006b70;--lead:#3d7924;--danger:#a12c7b;--btn:#e9e6df;--soft:#f4f2ed;--field:#fff;--okbg:#eef6ea;--badbg:#f8e9f2;--infobg:#e6f2f3;--oktext:#2a5416;--infotext:#064d51;--err:#9b1c1c;font-family:system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#141519;--card:#1d1f25;--ink:#ecebe6;--muted:#a6a59e;--line:#363943;--accent:#0f8a90;--lead:#86c75f;--danger:#ec7cc0;--btn:#2b2e36;--soft:#262930;--field:#16171b;--okbg:#1f3318;--badbg:#3a1f33;--infobg:#12333a;--oktext:#b9e59f;--infotext:#a9e4eb;--err:#ff9b9b}}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 body{min-height:100dvh;background:var(--bg);color:var(--ink)}
@@ -18,7 +20,7 @@ button,input,select{font:inherit;color:inherit}
 .top h1{font-size:1.65rem}
 .top p{margin-top:4px;font-size:.9rem;color:var(--muted)}
 .tabs{display:flex;gap:8px;margin-bottom:14px}
-.tab{border:1px solid var(--line);background:#e9e6df;border-radius:8px;min-height:42px;padding:9px 14px;font-weight:700;cursor:pointer}
+.tab{border:1px solid var(--line);background:var(--btn);border-radius:8px;min-height:42px;padding:9px 14px;font-weight:700;cursor:pointer}
 .tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
 .panel,.scoreView{display:none}
 .panel.active,.scoreView.active{display:block}
@@ -31,10 +33,10 @@ button,input,select{font:inherit;color:inherit}
 .tableWrap{overflow-x:auto}
 .rulesTable{border-collapse:collapse;width:100%;margin-top:8px;font-size:.92rem}
 .rulesTable th,.rulesTable td{border:1px solid var(--line);padding:9px;text-align:left;vertical-align:top;line-height:1.4}
-.rulesTable th{background:#f4f2ed;color:var(--ink)}
+.rulesTable th{background:var(--soft);color:var(--ink)}
 .rulesTable td:last-child,.rulesTable th:last-child{text-align:right}
 .controls{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
-.btn{border:0;border-radius:8px;min-height:42px;padding:9px 14px;cursor:pointer;font-weight:700;background:#e9e6df}
+.btn{border:0;border-radius:8px;min-height:42px;padding:9px 14px;cursor:pointer;font-weight:700;background:var(--btn)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .save{background:var(--accent);color:#fff}
 .reset{color:var(--danger)}
@@ -47,63 +49,86 @@ button,input,select{font:inherit;color:inherit}
 .setup h2{font-size:1.25rem;margin-bottom:6px}
 .setup p{color:var(--muted);margin-bottom:16px;line-height:1.45}
 .fieldLabel{display:block;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
-.playerCount,.targetInput{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;margin-bottom:16px}
+.playerCount,.targetInput{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:var(--field);margin-bottom:16px}
 .nameFields{display:grid;gap:9px;margin-bottom:16px}
-.nameFields input{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;outline:none}
-.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.player{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
-.player label{display:block;margin-bottom:6px;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
-.name{width:100%;border:0;border-bottom:1px solid var(--line);padding:5px 1px 7px;background:transparent;font-weight:700;outline:none}
-.score{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:12px 6px;background:#fcfcfa;text-align:center;font-size:1.8rem;font-weight:700;outline:none}
-.quick{display:flex;gap:6px;margin-top:8px}
-.chip{flex:1;border:1px solid var(--line);background:#f4f2ed;border-radius:8px;min-height:38px;font-weight:700;cursor:pointer}
-.callBtn{width:100%;margin-top:6px}
-.callBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.nameFields input{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:var(--field);outline:none}
+.colsHead,.player{display:grid;grid-template-columns:minmax(0,1fr) 88px 52px 70px;gap:8px;align-items:center}
+.colsHead{padding:0 10px 6px;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.colsHead span:nth-child(n+2){text-align:center}
+.players{display:grid;gap:8px}
+.player{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card)}
+.name{width:100%;min-width:0;border:0;border-bottom:1px solid var(--line);padding:8px 1px;background:transparent;font-weight:700;font-size:1rem;outline:none}
+.score{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 4px;background:var(--field);text-align:center;font-size:1.5rem;font-weight:700;outline:none}
+.player>*{grid-row:1}
+.quick{grid-row:2;grid-column:1/-1;display:flex;gap:6px}
+.quick .chip{flex:0 0 auto;min-width:64px}
+.colsHead .tl{display:none}
+@media(pointer:coarse){.quick{display:none}}
+@media(min-width:701px){.colsHead,.player{grid-template-columns:minmax(0,1fr) 88px 146px 52px 70px}.quick{grid-row:1;grid-column:3}.callBtn{grid-column:4}.total{grid-column:5}.colsHead .tl{display:block}}
+@media(min-width:701px) and (pointer:coarse){.colsHead,.player{grid-template-columns:minmax(0,1fr) 88px 52px 70px}.colsHead .tl{display:none}.callBtn{grid-column:3}.total{grid-column:4}}
+.chip{flex:1;border:1px solid var(--line);background:var(--soft);border-radius:8px;min-height:38px;font-weight:700;cursor:pointer}
+.callBtn{width:44px;height:44px;margin:0 auto;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--field);display:grid;place-items:center;font-size:1.3rem;font-weight:800;color:#fff;cursor:pointer}
+.callBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
 .need{border-color:var(--danger);box-shadow:0 0 0 2px #a12c7b33}
 .score:focus,.name:focus,.nameFields input:focus,.targetInput:focus,.cell:focus{border-color:var(--accent);box-shadow:0 0 0 2px #006b7030}
 .invalid{border-color:var(--danger)!important}
-.total{margin-top:12px;border-radius:8px;padding:9px;background:#f4f2ed}
-.leading{outline:1px solid var(--lead)}
-.total span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
-.total strong{display:block;margin-top:2px;font-size:1.55rem;font-variant-numeric:tabular-nums}
-.total small{display:block;margin-top:2px;color:var(--muted);font-size:.78rem}
+.total{border-radius:8px;padding:4px 2px;text-align:center}
+.leading{outline:2px solid var(--lead);background:var(--okbg)}
+.total strong{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}
+.total small{display:block;margin-top:1px;color:var(--muted);font-size:.74rem;white-space:nowrap}
 .leading strong{color:var(--lead)}
 .meta{display:flex;justify-content:space-between;gap:12px;margin-top:13px;font-size:.85rem;color:var(--muted)}
-.banner{margin-bottom:14px;border:1px solid var(--lead);background:#eef6ea;color:#2a5416;border-radius:12px;padding:12px 14px;font-weight:700}
-.ask{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-.ask h2{margin:0 0 6px}.ask .hint{margin:0 0 10px}
-.askForm{display:flex;gap:8px}.askInput{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;font-size:1rem}
+.banner{margin-bottom:14px;border:1px solid var(--lead);background:var(--okbg);color:var(--oktext);border-radius:12px;padding:12px 14px;font-weight:700}
+.ask{margin-bottom:12px;min-width:0;max-width:100%}
+.askForm{display:flex;gap:8px}
+.askField{position:relative;flex:1;min-width:0}
+.askInput{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px 40px 12px 12px;background:var(--field);font-size:1rem;min-height:46px}
+.askInput::-webkit-search-cancel-button{display:none}
+.askClear{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;font-size:1.4rem;color:var(--muted);cursor:pointer}
+.askForm .btn{min-height:46px;flex:none;padding:9px 18px}
+.askRow{display:flex;gap:6px;align-items:center;margin-top:10px}
 .askChips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
-.askChips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:.9rem;cursor:pointer;color:var(--ink);text-align:left}
-.askAnswer{margin-top:12px;border:1px solid var(--accent);background:#e6f2f3;border-radius:12px;padding:12px 14px}
-.askAnswer h3{margin:0 0 6px;font-size:1rem}.askAnswer p{margin:0 0 6px;line-height:1.45}.askAnswer .from{color:var(--muted);font-size:.85rem;margin:0}
-.askAnswer.none{border-color:var(--line);background:#f1efe8}
-.askAll{margin-top:10px}.askAll summary{cursor:pointer;font-weight:700}
+.askRow{min-width:0;max-width:100%}
+.askRow .askChips{flex:1 1 0;min-width:0;flex-wrap:nowrap;overflow-x:auto;margin:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.askRow .askChips::-webkit-scrollbar{display:none}
+.askChips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;font-size:.92rem;cursor:pointer;color:var(--ink);text-align:left;min-height:40px}
+.askRow .askChips button{white-space:nowrap}
+.askMore{flex:none;border:0;background:transparent;color:var(--accent);font-weight:800;padding:9px 6px;font-size:.92rem;cursor:pointer;min-height:40px}
+.askNote{margin-top:6px;font-size:.82rem;color:var(--muted)}
+.askAnswer{margin-top:10px;border:1px solid var(--accent);background:var(--infobg);color:var(--ink);border-radius:12px;padding:12px 14px}
+.askAnswer h3{margin:0 0 6px;font-size:.95rem;color:var(--muted);font-weight:700}.askAnswer p{margin:0 0 6px;line-height:1.5;font-size:1.05rem}.askAnswer .from{color:var(--muted);font-size:.85rem;margin:0}
+.askAnswer.none{border-color:var(--line);background:var(--soft)}
+.askList{display:grid;gap:8px}
+.askList button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px;font-size:1rem;text-align:left;color:var(--ink);cursor:pointer;min-height:46px}
 .codeBox{width:100%;margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:13px/1.35 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
-.hint.err{color:#9b1c1c;font-weight:700}
+.linkBtn{display:block;margin:14px auto 0;border:0;background:transparent;color:var(--accent);font-weight:700;text-decoration:underline;min-height:44px;padding:8px 12px;cursor:pointer}
+.endHelp{margin-top:10px}.endHelp summary{cursor:pointer;font-weight:700;color:var(--accent);min-height:32px}
+.boardHint{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.hint.err{color:var(--err);font-weight:700}
 #recoverNote{margin:0 0 14px}#recoverNote p{margin:0 0 8px}
-.banner.again{border-color:var(--accent);background:#e6f2f3;color:#064d51}
+.banner.again{border-color:var(--accent);background:var(--infobg);color:var(--infotext)}
 .history,.past{margin-top:14px;font-size:.9rem}
 .history summary,.past summary{cursor:pointer;font-weight:700;min-height:28px}
 .history summary span,.past summary span{color:var(--muted);font-weight:400;margin-left:6px}
 .hist{border-collapse:collapse;width:100%;margin-top:10px;font-variant-numeric:tabular-nums}
 .hist th,.hist td{border:1px solid var(--line);padding:4px 4px;text-align:center;white-space:nowrap}
-.hist thead th,.hist tfoot th{background:#f4f2ed}
-.hist tbody th{position:sticky;left:0;background:#f4f2ed;font-weight:600}
-.hist tfoot td{font-weight:700;background:#faf9f5}
-.hist td.cok{background:#eef6ea}
-.hist td.cbad{background:#f8e9f2}
+.hist thead th,.hist tfoot th{background:var(--soft)}
+.hist tbody th{position:sticky;left:0;background:var(--soft);font-weight:600}
+.hist tfoot td{font-weight:700;background:var(--soft)}
+.hist td.cok{background:var(--okbg)}
+.hist td.cbad{background:var(--badbg)}
 .cell{width:2.3em;min-width:30px;border:1px solid transparent;border-radius:6px;background:transparent;text-align:center;padding:6px 0;outline:none}
 .mk{border:0;background:transparent;cursor:pointer;font-size:.8rem;min-width:20px;min-height:30px;padding:0 1px;border-radius:6px;color:var(--muted)}
-.cok .mk{color:#2a5416;font-weight:700}
+.cok .mk{color:var(--oktext);font-weight:700}
 .cbad .mk{color:var(--danger);font-weight:700;font-size:.62rem}
 .hist th,.hist td{padding:3px 2px}
-.hist th{font-size:.82rem}
+.hist th{font-size:.9rem}
+.hist{font-size:.95rem}
 .pastTable{border-collapse:collapse;width:100%;margin-top:10px;font-size:.85rem}
 .pastTable th,.pastTable td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
-.pastTable th{background:#f4f2ed}
-.hint{margin-top:8px;color:var(--muted);font-size:.8rem}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#24231f;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:5}
+.pastTable th{background:var(--soft)}
+.hint{margin-top:8px;color:var(--muted);font-size:.88rem;line-height:1.4}
+.toast{position:fixed;left:50%;bottom:84px;border:1px solid #fff3;transform:translateX(-50%);background:#24231f;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:5}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cardsHead{margin-bottom:12px}
 .cardsHead h2{font-size:1.25rem}
@@ -120,35 +145,35 @@ button,input,select{font:inherit;color:inherit}
 .powerBody{padding:12px 14px 12px 0}
 .powerTag{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:4px}
 .powerBody p{font-size:1.02rem;line-height:1.42}
-.app{padding-bottom:84px}
+.app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .sheet{margin:auto auto 0;width:min(100%,640px);max-height:88dvh;border:0;border-radius:18px 18px 0 0;padding:14px;background:var(--bg);color:var(--ink);overflow:auto}
 .sheet::backdrop{background:#0006}
 .sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .entryBar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;gap:8px;padding:8px 10px;background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 14px #0002}
 .entryBar .chip{min-height:46px;font-size:1rem}
-.entryBar #barSign{flex:0 0 72px}
+.entryBar #barSign,.entryBar #barPen{flex:0 0 64px}
 .entryBar #barNext{flex:1;background:var(--accent);border-color:var(--accent);color:#fff}
 body.entering .app{padding-bottom:150px}
 .sheetHead h2{font-size:1.25rem}
 .sheetHead .btn{flex:none}
 @media(max-width:700px){
- .app{padding:10px;padding-bottom:84px}
+ .app{padding:10px;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
  .power{grid-template-columns:68px 1fr;gap:10px}
  .rank{font-size:1.3rem}
  .rank.word{font-size:1rem}
  .top{align-items:flex-start;flex-direction:column}
- .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- .player{padding:7px}
- .name{font-size:.8rem}
- .score{margin-top:4px;padding:10px 3px;font-size:1.25rem}
- .total{margin-top:8px;padding:7px}
- .total strong{font-size:1.2rem}
- .player label{font-size:.62rem}
+ .colsHead,.player{grid-template-columns:minmax(0,1fr) 80px 48px 64px;gap:6px}
+ .player{padding:7px 8px}
+ .top h1{font-size:1.35rem}
+ .top p{display:none}
+ .top{margin-bottom:10px}
  .controls{width:100%}
  .btn{flex:1;padding:8px}
  .more{flex:1}
  .more summary{width:100%}
- .tab{flex:1;padding:9px 4px;font-size:.9rem;white-space:nowrap}
+ .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);gap:6px}
+ .tab{flex:1;min-height:48px;padding:9px 4px;font-size:.92rem;white-space:nowrap}
+ body.entering .tabs{display:none}
  .scoreboard{padding:7px}
 }
 </style>
@@ -163,16 +188,14 @@ body.entering .app{padding-bottom:150px}
 <button class="tab" type="button" role="tab" aria-selected="false" data-tab="cards">Card powers</button>
 </nav>
 
-<section class="panel active" id="play"><div class="guide"><section class="ask" id="ask" aria-labelledby="askTitle">
-<h2 id="askTitle">Ask about the rules</h2>
-<p class="hint">Quick answers from the written rules. This is not AI. It only knows the questions below, and it says so when it does not know.</p>
+<section class="panel active" id="play"><div class="guide"><section class="ask" id="ask" aria-label="Ask about the rules">
 <form class="askForm" id="askForm" role="search">
-<input class="askInput" id="askInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Type a question" aria-label="Ask about the rules">
+<div class="askField"><input class="askInput" id="askInput" type="search" enterkeyhint="search" autocomplete="off" placeholder="Ask about the rules" aria-label="Ask about the rules"><button class="askClear" id="askClear" type="button" aria-label="Clear question" hidden>×</button></div>
 <button class="btn save" type="submit">Ask</button>
 </form>
-<div class="askChips" id="askChips"></div>
 <div class="askAnswer" id="askAnswer" role="status" aria-live="polite" hidden></div>
-<details class="askAll" id="askAll"><summary>All questions<span id="askCount"></span></summary><div class="askChips" id="askList"></div></details>
+<div class="askRow"><div class="askChips" id="askChips"></div><button class="askMore" id="askAll" type="button">All</button></div>
+<p class="askNote">Answers come from the written rules. This is not AI.</p>
 </section><article class="card"><h2>Goal</h2><p>Kabbu is a 4-player memory card game. Keep the total value of the cards remaining in your grid as low as possible. The player with the lowest <strong>unique</strong> score wins the round.</p></article><article class="card"><h2>Set up</h2><ul><li>Deal each player 4 cards face down in a 2×2 grid.</li><li>At the beginning of the game, each player privately looks at their two bottom cards, then returns them face down.</li><li>Put the remaining cards in a draw pile and leave space beside it for a discard pile.</li></ul></article><article class="card"><h2>Taking a turn</h2><ol><li>Draw one card from the draw pile. You may not pick up or draw from the discard pile.</li><li>Keep all cards in your grid face down unless a rule specifically allows you to look at one.</li><li>Resolve the drawn card as follows:</li></ol><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Drawn card</th><th>What happens</th></tr></thead><tbody><tr><td>Ace–6</td><td>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</td></tr><tr><td>7–8</td><td>Privately look at one card in your own grid, then discard the drawn card.</td></tr><tr><td>9–10</td><td>Privately look at one card in another player’s grid, then discard the drawn card.</td></tr><tr><td>Jack</td><td>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</td></tr><tr><td>Queen</td><td>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</td></tr><tr><td>King</td><td>Put the drawn King directly into the discard pile.</td></tr></tbody></table></div></article><article class="card"><h2>Matching discards</h2><ul><li>Each time a card is placed in the discard pile, any player may discard a matching card from their own grid.</li><li>A player who tries to discard a nonmatching card receives a 30-point penalty.</li><li>Once all players are finished discarding matching cards from their own grids, they may try to discard a known matching card from another player’s grid.</li><li>When you discard a card from another player’s grid, you must give that player one card from your own grid in exchange.</li><li>A player with no cards in their own grid cannot discard a card from another player’s grid.</li><li>Cards removed by matching discards are placed in the discard pile.</li></ul></article><article class="card"><h2>Auto-Kabbu</h2><ul><li>If you discard all cards from your own grid, you must call <strong>Kabbu</strong> automatically on your next turn, with a score of 0.</li><li>If another player has a score of 0 or lower, the auto-Kabbu player loses the round.</li><li>Removing all of your cards is therefore not automatically a win; do it carefully.</li></ul></article><article class="card"><h2>Calling Kabbu</h2><ul><li>When you believe your grid has the lowest total, call <strong>Kabbu</strong>.</li><li>Everyone reveals the cards remaining in their grids and totals their scores.</li><li>The player with the lowest <strong>unique</strong> score wins the round.</li><li>If the player who calls Kabbu is tied for the lowest score or does not have the lowest score, they receive a 50-point penalty.</li></ul></article><article class="card"><h2>Card values and penalties</h2><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Card or event</th><th>Score</th></tr></thead><tbody><tr><td>Ace</td><td>−1</td></tr><tr><td>2–10</td><td>Face value</td></tr><tr><td>Jack and Queen</td><td>10</td></tr><tr><td>King</td><td>30</td></tr><tr><td>Looking at a card out of turn</td><td>+30 penalty</td></tr><tr><td>Incorrect matching discard</td><td>+30 penalty</td></tr><tr><td>Kabbu called without the unique lowest total</td><td>+50 penalty</td></tr></tbody></table></div></article></div></section>
 
 <section class="panel" id="cardsPanel">
@@ -208,9 +231,9 @@ body.entering .app{padding-bottom:150px}
 <div class="controls">
 <button class="btn save" id="start" type="button">Start scorekeeper</button>
 <button class="btn" id="cancelSetup" type="button" hidden>Back to game</button>
-<button class="btn" id="restoreSetup" type="button">Restore from code</button>
 </div>
-<p class="hint">With an end score, the game shows a banner when any player reaches it. The lowest total wins. If totals are tied, the player with more successful Kabbus wins. If that is also tied, fewer failed Kabbus wins. If players are still tied, play one more round.</p>
+<details class="endHelp"><summary>How the end score works</summary><p class="hint">With an end score, the game shows a banner when any player reaches it. The lowest total wins. If totals are tied, the player with more successful Kabbus wins. If that is also tied, fewer failed Kabbus wins. If players are still tied, play one more round.</p></details>
+<button class="linkBtn" id="restoreSetup" type="button">Restore from a game code</button>
 </div>
 <details class="past" id="pastBox" hidden>
 <summary>Past games<span id="pastCount"></span></summary>
@@ -220,8 +243,7 @@ body.entering .app{padding-bottom:150px}
 </section>
 
 <section class="scoreView" id="boardView">
-<header class="top">
-<div><h1>Kabbu scorekeeper</h1><p>Enter each player's card total and pick who called Kabbu. A failed Kabbu gets +50 added by the app.</p></div>
+<header class="boardBar">
 <div class="controls">
 <button class="btn save" id="save" type="button">Save round</button>
 <button class="btn" id="undo" type="button">Undo last round</button>
@@ -230,6 +252,7 @@ body.entering .app{padding-bottom:150px}
 <div class="moreMenu">
 <button class="btn" id="share" type="button">Share</button>
 <button class="btn" id="backup" type="button">Backup and restore</button>
+<button class="btn" id="wake" type="button" hidden>Keep screen on: off</button>
 <button class="btn" id="finish" type="button">Finish game</button>
 <button class="btn" id="change" type="button">Change players</button>
 <button class="btn reset" id="reset" type="button">Reset game</button>
@@ -237,8 +260,10 @@ body.entering .app{padding-bottom:150px}
 </details>
 </div>
 </header>
+<p class="boardHint">Enter each card total. Tap the circle for who called Kabbu. A failed Kabbu adds +50.</p>
 <div class="banner" id="banner" role="status" hidden></div>
 <section class="scoreboard">
+<div class="colsHead" aria-hidden="true"><span>Player</span><span>Card total</span><span class="tl">Tools</span><span>Called</span><span>Total</span></div>
 <div class="players" id="players"></div>
 <div class="meta"><span id="roundLabel">Round 1</span><span id="leadLabel">Lowest total is leading</span></div>
 </section>
@@ -253,8 +278,13 @@ body.entering .app{padding-bottom:150px}
 </main>
 <div class="entryBar" id="entryBar" hidden>
 <button class="chip" id="barSign" type="button" aria-label="Flip sign of this score">±</button>
+<button class="chip" id="barPen" type="button" aria-label="Add 30 point penalty">+30</button>
 <button class="chip" id="barNext" type="button">Next</button>
 </div>
+<dialog class="sheet" id="askSheet" aria-labelledby="askSheetTitle">
+<div class="sheetHead"><h2 id="askSheetTitle">All questions</h2><button class="btn" id="askSheetClose" type="button">Close</button></div>
+<div class="askList" id="askList"></div>
+</dialog>
 <dialog class="sheet" id="backupSheet" aria-labelledby="backupTitle">
 <div class="sheetHead"><h2 id="backupTitle">Backup and restore</h2><button class="btn" id="backupClose" type="button">Close</button></div>
 <p class="hint">A game code holds the whole game: players, rounds and past games. Keep it in your notes or send it to yourself. Paste it here on any phone to continue.</p>
@@ -502,16 +532,15 @@ body.entering .app{padding-bottom:150px}
     caller = null;
     playersEl.innerHTML = state.players.map(function (p, i) {
       return '<article class="player">' +
-        '<label for="name-' + i + '">Player ' + (i + 1) + '</label>' +
+        '<label class="sr" for="name-' + i + '">Player ' + (i + 1) + ' name</label>' +
         '<input class="name" id="name-' + i + '" data-i="' + i + '" maxlength="30" value="' + esc(p) + '">' +
-        '<label for="score-' + i + '" style="margin-top:12px">Card total</label>' +
         '<input class="score" id="score-' + i + '" data-i="' + i + '" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" value="0" aria-label="' + esc(p) + ' card total. Negative scores allowed.">' +
         '<div class="quick">' +
         '<button type="button" class="chip" data-act="sign" data-i="' + i + '" aria-label="Flip sign">±</button>' +
         '<button type="button" class="chip" data-act="pen" data-v="30" data-i="' + i + '" aria-label="Add 30 point penalty">+30</button>' +
         '</div>' +
-        '<button type="button" class="chip callBtn" id="call-' + i + '" data-act="call" data-i="' + i + '" aria-pressed="false">Called Kabbu</button>' +
-        '<div class="total" id="total-' + i + '"><span>Running total</span><strong>0</strong><small></small></div>' +
+        '<button type="button" class="callBtn" id="call-' + i + '" data-act="call" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(p) + ' called Kabbu"><span aria-hidden="true"></span></button>' +
+        '<div class="total" id="total-' + i + '"><strong>0</strong><small></small></div>' +
         '</article>';
     }).join('');
     updateLive();
@@ -523,9 +552,9 @@ body.entering .app{padding-bottom:150px}
       var el = $('#total-' + i); if (!el) return;
       el.classList.toggle('leading', lead.indexOf(i) >= 0);
       el.querySelector('strong').textContent = t[i];
-      el.querySelector('small').textContent = 'Kabbu calls: ' + c[i].ok + ' ✓  ' + c[i].fail + ' ✗';
+      el.querySelector('small').textContent = c[i].ok + ' ✓  ' + c[i].fail + ' ✗';
       var cb = $('#call-' + i);
-      if (cb) { cb.setAttribute('aria-pressed', caller === i ? 'true' : 'false'); cb.textContent = caller === i ? '✓ Called Kabbu' : 'Called Kabbu'; }
+      if (cb) { cb.setAttribute('aria-pressed', caller === i ? 'true' : 'false'); cb.firstChild.textContent = caller === i ? '✓' : ''; }
     });
     $('#roundLabel').textContent = 'Round ' + (n + 1);
     $('#leadLabel').textContent = state.target === null
@@ -694,6 +723,11 @@ body.entering .app{padding-bottom:150px}
   });
   bar.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the keyboard open
   $('#barSign').onclick = function () { var el = focusedScore(); if (el) flipSign(el); };
+  $('#barPen').onclick = function () {
+    var el = focusedScore(); if (!el) return;
+    var v = el.value.trim(), n = INT.test(v) ? Number(v) : NaN;
+    el.value = String((Number.isNaN(n) ? 0 : n) + 30); el.classList.remove('invalid');
+  };
   $('#barNext').onclick = function () {
     var el = focusedScore(); if (!el) return;
     var all = scoreEls(), i = all.indexOf(el);
@@ -749,6 +783,7 @@ body.entering .app{padding-bottom:150px}
     state.players[i] = e.target.value.trim() || 'Player ' + (i + 1);
     e.target.value = state.players[i];
     $('#score-' + i).setAttribute('aria-label', state.players[i] + ' card total. Negative scores allowed.');
+    $('#call-' + i).setAttribute('aria-label', state.players[i] + ' called Kabbu');
     persist(); updateLive();
   });
   playersEl.addEventListener('keydown', function (e) {
@@ -939,12 +974,19 @@ body.entering .app{padding-bottom:150px}
     }).filter(function (r) { return r.s >= ASK_MIN; })
       .sort(function (a, b) { return b.s - a.s || a.i - b.i; });
   }
-  var askAnswer = $('#askAnswer');
-  function askChipRow(box, list, onPick) {
+  var askAnswer = $('#askAnswer'), askSheet = $('#askSheet'), askInput = $('#askInput');
+  var SHORT = { p16: 'Ace–6', queen: 'Queen', jack: 'Jack', match: 'Matching discards', failcall: 'Failed Kabbu', tie: 'Ties', values: 'Card values' };
+  var ASK_DEFAULT = ['p16', 'queen', 'jack', 'match', 'failcall', 'tie', 'values'];
+  function chipRow(box, list, onPick, label) {
     list.forEach(function (e) {
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = e.q;
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = label ? label(e) : e.q;
       b.onclick = function () { onPick(e); }; box.appendChild(b);
     });
+  }
+  function pick(e) {
+    askInput.value = ''; $('#askClear').hidden = true;
+    if (askSheet.open) askSheet.close();
+    showAnswer(e, []);
   }
   function showAnswer(e, others) {
     askAnswer.className = 'askAnswer'; askAnswer.hidden = false; askAnswer.dataset.id = e.id;
@@ -954,9 +996,9 @@ body.entering .app{padding-bottom:150px}
     var f = document.createElement('p'); f.className = 'from'; f.textContent = 'From: ' + e.from; askAnswer.appendChild(f);
     if (others && others.length) {
       var row = document.createElement('div'); row.className = 'askChips';
-      askChipRow(row, others, function (x) { $('#askInput').value = x.q; showAnswer(x, []); });
-      askAnswer.appendChild(row);
+      chipRow(row, others, pick); askAnswer.appendChild(row);
     }
+    if (askAnswer.scrollIntoView) askAnswer.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   function ask(text) {
     var res = askScores(text);
@@ -968,17 +1010,44 @@ body.entering .app{padding-bottom:150px}
       p.textContent = 'I do not know that one. I only know the written rules and the scorekeeper. Try one of these, or read the rules below.';
       askAnswer.appendChild(p);
       var row = document.createElement('div'); row.className = 'askChips';
-      askChipRow(row, QA.filter(function (e) { return ASK_DEFAULT.indexOf(e.id) >= 0; }), function (x) { $('#askInput').value = x.q; showAnswer(x, []); });
+      chipRow(row, QA.filter(function (e) { return ASK_DEFAULT.indexOf(e.id) >= 0; }), pick);
       askAnswer.appendChild(row);
       return;
     }
     showAnswer(res[0].e, res.slice(1, 3).filter(function (r) { return r.s >= ASK_MIN + 2; }).map(function (r) { return r.e; }));
   }
-  var ASK_DEFAULT = ['p16', 'queen', 'values', 'failcall', 'match', 'tie'];
-  askChipRow($('#askChips'), QA.filter(function (e) { return ASK_DEFAULT.indexOf(e.id) >= 0; }), function (e) { $('#askInput').value = e.q; showAnswer(e, []); });
-  askChipRow($('#askList'), QA, function (e) { $('#askInput').value = e.q; showAnswer(e, []); });
-  $('#askCount').textContent = ' (' + QA.length + ')';
-  $('#askForm').addEventListener('submit', function (e) { e.preventDefault(); ask($('#askInput').value); });
+  chipRow($('#askChips'), ASK_DEFAULT.map(function (id) { return QA.filter(function (e) { return e.id === id; })[0]; }), pick,
+    function (e) { return SHORT[e.id]; });
+  chipRow($('#askList'), QA, pick);
+  $('#askAll').textContent = 'All ' + QA.length;
+  $('#askAll').onclick = function () { if (askSheet.showModal) askSheet.showModal(); else askSheet.setAttribute('open', ''); };
+  $('#askSheetClose').onclick = function () { askSheet.close(); };
+  askSheet.addEventListener('click', function (e) { if (e.target === askSheet) askSheet.close(); });
+  askInput.addEventListener('input', function () { $('#askClear').hidden = !askInput.value; });
+  $('#askClear').onclick = function () { askInput.value = ''; $('#askClear').hidden = true; askAnswer.hidden = true; askAnswer.dataset.id = ''; askInput.focus(); };
+  $('#askForm').addEventListener('submit', function (e) { e.preventDefault(); ask(askInput.value); askInput.blur(); });
+
+  // ---------- keep screen on ----------
+  var WAKE_KEY = 'kabbu.wake', wakeLock = null, wakeWanted = false;
+  try { wakeWanted = localStorage.getItem(WAKE_KEY) === '1'; } catch (e) {}
+  function wakeLabel() { $('#wake').textContent = 'Keep screen on: ' + (wakeWanted ? 'on' : 'off'); }
+  function wakeRequest() {
+    if (!wakeWanted || wakeLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').then(function (l) {
+      wakeLock = l; l.addEventListener('release', function () { wakeLock = null; });
+    }, function () {});
+  }
+  if (navigator.wakeLock) {
+    $('#wake').hidden = false; wakeLabel();
+    $('#wake').onclick = function () {
+      wakeWanted = !wakeWanted; wakeLabel(); closeMore();
+      try { localStorage.setItem(WAKE_KEY, wakeWanted ? '1' : '0'); } catch (e) {}
+      if (wakeWanted) { wakeRequest(); toast('Screen stays on while you play'); }
+      else if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
+    };
+    document.addEventListener('visibilitychange', wakeRequest);
+    wakeRequest();
+  }
 
   // ---------- init ----------
   makeNameFields();

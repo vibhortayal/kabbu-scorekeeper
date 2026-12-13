@@ -32,3 +32,12 @@ python3 tests/run_tests.py
 ## Rules helper
 
 The How to play tab has an "Ask about the rules" box. It is not AI and needs no key or server. It matches the words of a question to 31 fixed questions and shows the fixed answer, with the rules section it comes from. If nothing matches, it says it does not know and offers questions to try. The questions and answers are in the `QA` list in `index.html`. Tests check that answers agree with the written rules.
+
+## Layout and themes
+
+- Tabs sit at the bottom on phones and at the top on wide screens. They hide while you type a score.
+- The score tab has one compact row per player: name, card total, a circle for who called Kabbu, and the running total.
+- On phones the keyboard bar has `±` and `+30`. On desktop the same buttons sit in each row.
+- Dark mode follows the device setting.
+- "Keep screen on" (in More) uses the Wake Lock API. It shows only where the browser supports it.
+- The rules helper is one search bar, a scrolling row of chips, and an "All" sheet with every question.
