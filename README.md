@@ -4,7 +4,7 @@ A browser scorekeeper and rules guide for the card game Kabbu (2–8 players). O
 
 ## How scoring works in the app
 - Each round: enter every player's card total and pick who called Kabbu.
-- A Kabbu call **succeeds** if the caller has the unique lowest total. If the caller is tied for lowest, or not the lowest, the call **fails** and the app adds +50 to the caller only. Everyone else keeps their real total.
+- A Kabbu call **succeeds** if the caller has the unique lowest total. If the caller is tied for lowest, or not the lowest, the call **fails**. The app counts it but adds no penalty. Players add penalties to the card total themselves (± , +30 and +50 buttons help). Totals are the sum of the typed scores.
 - The app tracks successful and failed Kabbus for each player.
 - Optional end score. When a player reaches it, the lowest total wins. If totals are tied, more successful Kabbus wins, then fewer failed Kabbus. If players are still tied, play one more round.
 
