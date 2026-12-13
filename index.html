@@ -1,2 +1,638 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kabbu Scorekeeper</title><style>:root{--bg:#f6f5f1;--card:#fffefa;--ink:#24231f;--muted:#716f68;--line:#ddd9d1;--accent:#006b70;--lead:#3d7924;--danger:#a12c7b;font-family:system-ui,sans-serif}*{box-sizing:border-box;margin:0}body{min-height:100dvh;background:var(--bg);color:var(--ink)}button,input,select{font:inherit;color:inherit}.app{max-width:1100px;margin:auto;padding:16px}.top{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:16px}.top h1{font-size:1.65rem}.top p{margin-top:4px;font-size:.9rem;color:var(--muted)}.tabs{display:flex;gap:8px;margin-bottom:14px}.tab{border:1px solid var(--line);background:#e9e6df;border-radius:8px;min-height:42px;padding:9px 14px;font-weight:700;cursor:pointer}.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}.panel,.scoreView{display:none}.panel.active,.scoreView.active{display:block}.guide{display:grid;gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}.card h2{font-size:1.1rem;margin-bottom:8px}.card p,.card li{color:var(--muted);font-size:.95rem;line-height:1.45}.card ul,.card ol{padding-left:1.2rem}.card li{margin:.35rem 0}.tableWrap{overflow-x:auto}.rulesTable{border-collapse:collapse;width:100%;margin-top:8px;font-size:.92rem}.rulesTable th,.rulesTable td{border:1px solid var(--line);padding:9px;text-align:left;vertical-align:top;line-height:1.4}.rulesTable th{background:#f4f2ed;color:var(--ink)}.rulesTable td:last-child,.rulesTable th:last-child{text-align:right}.controls{display:flex;gap:8px;flex-wrap:wrap}.btn{border:0;border-radius:8px;min-height:42px;padding:9px 14px;cursor:pointer;font-weight:700;background:#e9e6df}.save{background:var(--accent);color:#fff}.reset{color:var(--danger)}.scoreboard,.history,.setup{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}.setup{max-width:600px;margin:auto}.setup h2{font-size:1.25rem;margin-bottom:6px}.setup p{color:var(--muted);margin-bottom:16px;line-height:1.45}.fieldLabel{display:block;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}.playerCount{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;margin-bottom:16px}.nameFields{display:grid;gap:9px;margin-bottom:16px}.nameFields input{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;outline:none}.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.player{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}.player label{display:block;margin-bottom:6px;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}.name{width:100%;border:0;border-bottom:1px solid var(--line);padding:5px 1px 7px;background:transparent;font-weight:700;outline:none}.score{width:100%;margin-top:12px;border:1px solid var(--line);border-radius:8px;padding:12px 6px;background:#fcfcfa;text-align:center;font-size:1.8rem;font-weight:700;outline:none}.score:focus,.name:focus,.nameFields input:focus{border-color:var(--accent);box-shadow:0 0 0 2px #006b7030}.invalid{border-color:var(--danger)!important}.total{margin-top:12px;border-radius:8px;padding:9px;background:#f4f2ed}.leading{outline:1px solid var(--lead)}.total span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}.total strong{display:block;margin-top:2px;font-size:1.55rem;font-variant-numeric:tabular-nums}.leading strong{color:var(--lead)}.meta{display:flex;justify-content:space-between;gap:12px;margin-top:13px;font-size:.85rem;color:var(--muted)}.history{margin-top:14px;font-size:.84rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.history strong{margin-right:8px}@media(max-width:700px){.app{padding:10px}.top{align-items:flex-start;flex-direction:column}.players{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.player{padding:7px}.name{font-size:.8rem}.score{margin-top:8px;padding:10px 3px;font-size:1.25rem}.total{margin-top:8px;padding:7px}.total strong{font-size:1.2rem}.player label{font-size:.62rem}.controls{width:100%}.btn{flex:1;padding:8px}.scoreboard{padding:7px}}</style>  <script defer src="https://cloud.umami.is/script.js" data-website-id="6d4c020c-affc-474c-aed2-271abfde1035"></script>
-</head><body><main class="app"><header class="top"><div><h1>Kabbu</h1><p>How to play, scoring, and a simple scorekeeper.</p></div></header><nav class="tabs"><button class="tab active" type="button" data-tab="play">How to play</button><button class="tab" type="button" data-tab="score">Scorekeeper</button></nav><section class="panel active" id="play"><div class="guide"><article class="card"><h2>Goal</h2><p>Kabbu is a 4-player memory card game. Keep the total value of the cards remaining in your grid as low as possible. The player with the lowest <strong>unique</strong> score wins the round.</p></article><article class="card"><h2>Set up</h2><ul><li>Deal each player 4 cards face down in a 2×2 grid.</li><li>At the beginning of the game, each player privately looks at their two bottom cards, then returns them face down.</li><li>Put the remaining cards in a draw pile and leave space beside it for a discard pile.</li></ul></article><article class="card"><h2>Taking a turn</h2><ol><li>Draw one card from the draw pile. You may not pick up or draw from the discard pile.</li><li>Keep all cards in your grid face down unless a rule specifically allows you to look at one.</li><li>Resolve the drawn card as follows:</li></ol><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Drawn card</th><th>What happens</th></tr></thead><tbody><tr><td>Ace–6</td><td>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</td></tr><tr><td>7–8</td><td>Privately look at one card in your own grid, then discard the drawn card.</td></tr><tr><td>9–10</td><td>Privately look at one card in another player’s grid, then discard the drawn card.</td></tr><tr><td>Jack</td><td>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</td></tr><tr><td>Queen</td><td>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</td></tr><tr><td>King</td><td>Put the drawn King directly into the discard pile.</td></tr></tbody></table></div></article><article class="card"><h2>Matching discards</h2><ul><li>Each time a card is placed in the discard pile, any player may discard a matching card from their own grid.</li><li>A player who tries to discard a nonmatching card receives a 30-point penalty.</li><li>Once all players are finished discarding matching cards from their own grids, they may try to discard a known matching card from another player’s grid.</li><li>When you discard a card from another player’s grid, you must give that player one card from your own grid in exchange.</li><li>A player with no cards in their own grid cannot discard a card from another player’s grid.</li><li>Cards removed by matching discards are placed in the discard pile.</li></ul></article><article class="card"><h2>Auto-Kabbu</h2><ul><li>If you discard all cards from your own grid, you must call <strong>Kabbu</strong> automatically on your next turn, with a score of 0.</li><li>If another player has a score of 0 or lower, the auto-Kabbu player loses the round.</li><li>Removing all of your cards is therefore not automatically a win; do it carefully.</li></ul></article><article class="card"><h2>Calling Kabbu</h2><ul><li>When you believe your grid has the lowest total, call <strong>Kabbu</strong>.</li><li>Everyone reveals the cards remaining in their grids and totals their scores.</li><li>The player with the lowest <strong>unique</strong> score wins the round.</li><li>If the player who calls Kabbu is tied for the lowest score or does not have the lowest score, they receive a 50-point penalty.</li></ul></article><article class="card"><h2>Card values and penalties</h2><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Card or event</th><th>Score</th></tr></thead><tbody><tr><td>Ace</td><td>−1</td></tr><tr><td>2–10</td><td>Face value</td></tr><tr><td>Jack and Queen</td><td>10</td></tr><tr><td>King</td><td>30</td></tr><tr><td>Looking at a card out of turn</td><td>+30 penalty</td></tr><tr><td>Incorrect matching discard</td><td>+30 penalty</td></tr><tr><td>Kabbu called without the unique lowest total</td><td>+50 penalty</td></tr></tbody></table></div></article></div></section><section class="panel" id="score"><section class="scoreView active" id="setupView"><div class="setup"><h2>Set up a game</h2><p>Choose the number of players, then enter their names before starting the scorekeeper.</p><label class="fieldLabel" for="playerCount">Number of players</label><select class="playerCount" id="playerCount" aria-label="Number of players"><option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option><option value="5">5 players</option><option value="6">6 players</option><option value="7">7 players</option><option value="8">8 players</option></select><label class="fieldLabel">Player names</label><div class="nameFields" id="nameFields"></div><button class="btn save" id="start">Start scorekeeper</button></div></section><section class="scoreView" id="boardView"><header class="top"><div><h1>Kabbu scorekeeper</h1><p>Enter each round's score. Use a minus sign for negative scores.</p></div><div class="controls"><button class="btn save" id="save">Save round</button><button class="btn" id="change">Change players</button><button class="btn reset" id="reset">Reset game</button></div></header><section class="scoreboard"><div class="players" id="players"></div><div class="meta"><span id="roundLabel">Round 1</span><span>Lowest total is leading</span></div></section><section class="history"><strong>Recent rounds</strong><span id="historyText">No rounds saved yet.</span></section></section></section></main><script>const tabs=document.querySelectorAll('.tab'),panels=document.querySelectorAll('.panel');tabs.forEach(btn=>btn.onclick=()=>{tabs.forEach(b=>b.classList.remove('active'));panels.forEach(p=>p.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.tab).classList.add('active')});const countEl=document.querySelector('#playerCount'),nameFields=document.querySelector('#nameFields'),playersEl=document.querySelector('#players'),setupView=document.querySelector('#setupView'),boardView=document.querySelector('#boardView'),state={round:1,players:[],totals:[],history:[]};function setView(view){setupView.classList.toggle('active',view==='setup');boardView.classList.toggle('active',view==='board')}function makeNameFields(){let old=[...nameFields.querySelectorAll('input')].map(x=>x.value);nameFields.innerHTML=Array.from({length:+countEl.value},(_,i)=>`<input type="text" maxlength="30" value="${old[i]||''}" placeholder="Player ${i+1}" aria-label="Name for player ${i+1}">`).join('')}function render(){let low=Math.min(...state.totals);playersEl.innerHTML=state.players.map((p,i)=>`<article class="player"><label>Player ${i+1}</label><input class="name" id="name-${i}" value="${p}"><label style="margin-top:12px">This round</label><input class="score" id="score-${i}" type="text" inputmode="text" autocomplete="off" value="0" aria-label="${p} score. Negative scores allowed."><div class="total ${state.totals[i]===low?'leading':''}"><span>Running total</span><strong>${state.totals[i]}</strong></div></article>`).join('');document.querySelector('#roundLabel').textContent=`Round ${state.round}`;document.querySelector('#historyText').textContent=state.history.length?state.history.join(' | '):'No rounds saved yet.'}function start(){state.players=[...nameFields.querySelectorAll('input')].map((el,i)=>el.value.trim()||`Player ${i+1}`);state.totals=state.players.map(()=>0);state.round=1;state.history=[];setView('board');render()}function save(){let bad=false,scores=state.players.map((p,i)=>{let nameEl=document.querySelector('#name-'+i),scoreEl=document.querySelector('#score-'+i),v=scoreEl.value.trim(),n=/^-?\d+$/.test(v)?Number(v):NaN;state.players[i]=nameEl.value.trim()||`Player ${i+1}`;scoreEl.classList.toggle('invalid',Number.isNaN(n));bad||=Number.isNaN(n);return n});if(bad)return;scores.forEach((s,i)=>state.totals[i]+=s);state.history.unshift(`Round ${state.round}: ${scores.join(' · ')}`);state.history=state.history.slice(0,8);state.round++;render()}countEl.onchange=makeNameFields;document.querySelector('#start').onclick=start;document.querySelector('#save').onclick=save;document.querySelector('#change').onclick=()=>{state.players.forEach((name,i)=>{let input=nameFields.querySelectorAll('input')[i];if(input)input.value=name});setView('setup')};document.querySelector('#reset').onclick=()=>{state.round=1;state.totals=state.players.map(()=>0);state.history=[];render()};makeNameFields();</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#006b70">
+<title>Kabbu Scorekeeper</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f6f5f1;--card:#fffefa;--ink:#24231f;--muted:#716f68;--line:#ddd9d1;--accent:#006b70;--lead:#3d7924;--danger:#a12c7b;font-family:system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{min-height:100dvh;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+.app{max-width:1100px;margin:auto;padding:16px}
+.top{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-bottom:16px}
+.top h1{font-size:1.65rem}
+.top p{margin-top:4px;font-size:.9rem;color:var(--muted)}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:#e9e6df;border-radius:8px;min-height:42px;padding:9px 14px;font-weight:700;cursor:pointer}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.panel,.scoreView{display:none}
+.panel.active,.scoreView.active{display:block}
+.guide{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:1.1rem;margin-bottom:8px}
+.card p,.card li{color:var(--muted);font-size:.95rem;line-height:1.45}
+.card ul,.card ol{padding-left:1.2rem}
+.card li{margin:.35rem 0}
+.tableWrap{overflow-x:auto}
+.rulesTable{border-collapse:collapse;width:100%;margin-top:8px;font-size:.92rem}
+.rulesTable th,.rulesTable td{border:1px solid var(--line);padding:9px;text-align:left;vertical-align:top;line-height:1.4}
+.rulesTable th{background:#f4f2ed;color:var(--ink)}
+.rulesTable td:last-child,.rulesTable th:last-child{text-align:right}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start}
+.btn{border:0;border-radius:8px;min-height:42px;padding:9px 14px;cursor:pointer;font-weight:700;background:#e9e6df}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.save{background:var(--accent);color:#fff}
+.reset{color:var(--danger)}
+.more{position:relative}
+.more summary{list-style:none;display:flex;align-items:center;justify-content:center}
+.more summary::-webkit-details-marker{display:none}
+.moreMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:3;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;display:grid;gap:6px;min-width:190px;box-shadow:0 6px 20px #0002}
+.scoreboard,.history,.setup,.past{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.setup{max-width:600px;margin:auto}
+.setup h2{font-size:1.25rem;margin-bottom:6px}
+.setup p{color:var(--muted);margin-bottom:16px;line-height:1.45}
+.fieldLabel{display:block;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.playerCount,.targetInput{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;margin-bottom:16px}
+.nameFields{display:grid;gap:9px;margin-bottom:16px}
+.nameFields input{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;background:#fff;outline:none}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.player{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}
+.player label{display:block;margin-bottom:6px;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.name{width:100%;border:0;border-bottom:1px solid var(--line);padding:5px 1px 7px;background:transparent;font-weight:700;outline:none}
+.score{width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:12px 6px;background:#fcfcfa;text-align:center;font-size:1.8rem;font-weight:700;outline:none}
+.quick{display:flex;gap:6px;margin-top:8px}
+.chip{flex:1;border:1px solid var(--line);background:#f4f2ed;border-radius:8px;min-height:38px;font-weight:700;cursor:pointer}
+.callBtn{width:100%;margin-top:6px}
+.callBtn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.need{border-color:var(--danger);box-shadow:0 0 0 2px #a12c7b33}
+.score:focus,.name:focus,.nameFields input:focus,.targetInput:focus,.cell:focus{border-color:var(--accent);box-shadow:0 0 0 2px #006b7030}
+.invalid{border-color:var(--danger)!important}
+.total{margin-top:12px;border-radius:8px;padding:9px;background:#f4f2ed}
+.leading{outline:1px solid var(--lead)}
+.total span{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
+.total strong{display:block;margin-top:2px;font-size:1.55rem;font-variant-numeric:tabular-nums}
+.total small{display:block;margin-top:2px;color:var(--muted);font-size:.78rem}
+.leading strong{color:var(--lead)}
+.meta{display:flex;justify-content:space-between;gap:12px;margin-top:13px;font-size:.85rem;color:var(--muted)}
+.banner{margin-bottom:14px;border:1px solid var(--lead);background:#eef6ea;color:#2a5416;border-radius:12px;padding:12px 14px;font-weight:700}
+.banner.again{border-color:var(--accent);background:#e6f2f3;color:#064d51}
+.history,.past{margin-top:14px;font-size:.9rem}
+.history summary,.past summary{cursor:pointer;font-weight:700;min-height:28px}
+.history summary span,.past summary span{color:var(--muted);font-weight:400;margin-left:6px}
+.hist{border-collapse:collapse;width:100%;margin-top:10px;font-variant-numeric:tabular-nums}
+.hist th,.hist td{border:1px solid var(--line);padding:4px 4px;text-align:center;white-space:nowrap}
+.hist thead th,.hist tfoot th{background:#f4f2ed}
+.hist tbody th{position:sticky;left:0;background:#f4f2ed;font-weight:600}
+.hist tfoot td{font-weight:700;background:#faf9f5}
+.hist td.cok{background:#eef6ea}
+.hist td.cbad{background:#f8e9f2}
+.cell{width:2.3em;min-width:30px;border:1px solid transparent;border-radius:6px;background:transparent;text-align:center;padding:6px 0;outline:none}
+.mk{border:0;background:transparent;cursor:pointer;font-size:.8rem;min-width:20px;min-height:30px;padding:0 1px;border-radius:6px;color:var(--muted)}
+.cok .mk{color:#2a5416;font-weight:700}
+.cbad .mk{color:var(--danger);font-weight:700;font-size:.62rem}
+.hist th,.hist td{padding:3px 2px}
+.hist th{font-size:.82rem}
+.pastTable{border-collapse:collapse;width:100%;margin-top:10px;font-size:.85rem}
+.pastTable th,.pastTable td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.pastTable th{background:#f4f2ed}
+.hint{margin-top:8px;color:var(--muted);font-size:.8rem}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#24231f;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;z-index:5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cardsHead{margin-bottom:12px}
+.cardsHead h2{font-size:1.25rem}
+.cardsHead p{margin-top:4px;color:var(--muted);font-size:.9rem}
+.powers{list-style:none;padding:0;display:grid;gap:10px}
+.power{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.rank{display:flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;font-weight:800;font-size:1.5rem;letter-spacing:-.02em;padding:10px 4px}
+.power:nth-child(2) .rank{background:#2f7d5b}
+.power:nth-child(3) .rank{background:#3a6ea5}
+.power:nth-child(4) .rank{background:#8a4fa0}
+.power:nth-child(5) .rank{background:#a12c7b}
+.power:nth-child(6) .rank{background:#6b6a63}
+.rank.word{font-size:1.05rem;letter-spacing:0}
+.powerBody{padding:12px 14px 12px 0}
+.powerTag{display:block;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--muted);margin-bottom:4px}
+.powerBody p{font-size:1.02rem;line-height:1.42}
+.fab{display:none;position:fixed;right:14px;bottom:16px;z-index:4;min-height:48px;padding:10px 18px;border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:800;box-shadow:0 6px 18px #0004;cursor:pointer;align-items:center;gap:8px}
+body[data-page="score"][data-view="board"] .fab{display:flex}
+.app{padding-bottom:84px}
+.sheet{margin:auto auto 0;width:min(100%,640px);max-height:88dvh;border:0;border-radius:18px 18px 0 0;padding:14px;background:var(--bg);color:var(--ink);overflow:auto}
+.sheet::backdrop{background:#0006}
+.sheetHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheetHead h2{font-size:1.25rem}
+.sheetHead .btn{flex:none}
+@media(max-width:700px){
+ .app{padding:10px;padding-bottom:84px}
+ .power{grid-template-columns:68px 1fr;gap:10px}
+ .rank{font-size:1.3rem}
+ .rank.word{font-size:1rem}
+ .top{align-items:flex-start;flex-direction:column}
+ .players{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .player{padding:7px}
+ .name{font-size:.8rem}
+ .score{margin-top:4px;padding:10px 3px;font-size:1.25rem}
+ .total{margin-top:8px;padding:7px}
+ .total strong{font-size:1.2rem}
+ .player label{font-size:.62rem}
+ .controls{width:100%}
+ .btn{flex:1;padding:8px}
+ .more{flex:1}
+ .more summary{width:100%}
+ .tab{flex:1;padding:9px 4px;font-size:.9rem;white-space:nowrap}
+ .scoreboard{padding:7px}
+}
+</style>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="6d4c020c-affc-474c-aed2-271abfde1035"></script>
+</head>
+<body data-page="play" data-view="setup">
+<main class="app">
+<header class="top"><div><h1>Kabbu</h1><p>How to play, scoring, and a simple scorekeeper.</p></div></header>
+<nav class="tabs" role="tablist">
+<button class="tab active" type="button" role="tab" aria-selected="true" data-tab="play">How to play</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab="score">Scorekeeper</button>
+<button class="tab" type="button" role="tab" aria-selected="false" data-tab="cards">Card powers</button>
+</nav>
+
+<section class="panel active" id="play"><div class="guide"><article class="card"><h2>Goal</h2><p>Kabbu is a 4-player memory card game. Keep the total value of the cards remaining in your grid as low as possible. The player with the lowest <strong>unique</strong> score wins the round.</p></article><article class="card"><h2>Set up</h2><ul><li>Deal each player 4 cards face down in a 2×2 grid.</li><li>At the beginning of the game, each player privately looks at their two bottom cards, then returns them face down.</li><li>Put the remaining cards in a draw pile and leave space beside it for a discard pile.</li></ul></article><article class="card"><h2>Taking a turn</h2><ol><li>Draw one card from the draw pile. You may not pick up or draw from the discard pile.</li><li>Keep all cards in your grid face down unless a rule specifically allows you to look at one.</li><li>Resolve the drawn card as follows:</li></ol><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Drawn card</th><th>What happens</th></tr></thead><tbody><tr><td>Ace–6</td><td>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</td></tr><tr><td>7–8</td><td>Privately look at one card in your own grid, then discard the drawn card.</td></tr><tr><td>9–10</td><td>Privately look at one card in another player’s grid, then discard the drawn card.</td></tr><tr><td>Jack</td><td>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</td></tr><tr><td>Queen</td><td>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</td></tr><tr><td>King</td><td>Put the drawn King directly into the discard pile.</td></tr></tbody></table></div></article><article class="card"><h2>Matching discards</h2><ul><li>Each time a card is placed in the discard pile, any player may discard a matching card from their own grid.</li><li>A player who tries to discard a nonmatching card receives a 30-point penalty.</li><li>Once all players are finished discarding matching cards from their own grids, they may try to discard a known matching card from another player’s grid.</li><li>When you discard a card from another player’s grid, you must give that player one card from your own grid in exchange.</li><li>A player with no cards in their own grid cannot discard a card from another player’s grid.</li><li>Cards removed by matching discards are placed in the discard pile.</li></ul></article><article class="card"><h2>Auto-Kabbu</h2><ul><li>If you discard all cards from your own grid, you must call <strong>Kabbu</strong> automatically on your next turn, with a score of 0.</li><li>If another player has a score of 0 or lower, the auto-Kabbu player loses the round.</li><li>Removing all of your cards is therefore not automatically a win; do it carefully.</li></ul></article><article class="card"><h2>Calling Kabbu</h2><ul><li>When you believe your grid has the lowest total, call <strong>Kabbu</strong>.</li><li>Everyone reveals the cards remaining in their grids and totals their scores.</li><li>The player with the lowest <strong>unique</strong> score wins the round.</li><li>If the player who calls Kabbu is tied for the lowest score or does not have the lowest score, they receive a 50-point penalty.</li></ul></article><article class="card"><h2>Card values and penalties</h2><div class="tableWrap"><table class="rulesTable"><thead><tr><th>Card or event</th><th>Score</th></tr></thead><tbody><tr><td>Ace</td><td>−1</td></tr><tr><td>2–10</td><td>Face value</td></tr><tr><td>Jack and Queen</td><td>10</td></tr><tr><td>King</td><td>30</td></tr><tr><td>Looking at a card out of turn</td><td>+30 penalty</td></tr><tr><td>Incorrect matching discard</td><td>+30 penalty</td></tr><tr><td>Kabbu called without the unique lowest total</td><td>+50 penalty</td></tr></tbody></table></div></article></div></section>
+
+<section class="panel" id="cardsPanel">
+<div class="cardsHead"><h2>Card powers</h2><p>Draw a card, then do what its row says.</p></div>
+<ul class="powers" id="powerList">
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>A–6</span><div class="powerBody"><span class="powerTag">Replace</span><p>Choose one card in your own grid to replace. Put the drawn card face down in that position and place the replaced card in the discard pile.</p></div></li>
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>7–8</span><div class="powerBody"><span class="powerTag">Look · your grid</span><p>Privately look at one card in your own grid, then discard the drawn card.</p></div></li>
+<li class="power"><span class="rank"><span class="sr">Drawn card </span>9–10</span><div class="powerBody"><span class="powerTag">Look · another grid</span><p>Privately look at one card in another player’s grid, then discard the drawn card.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Jack</span><div class="powerBody"><span class="powerTag">Swap · no looking</span><p>Swap one card from your grid with one card from another player’s grid without looking at either card, then discard the drawn Jack.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>Queen</span><div class="powerBody"><span class="powerTag">Look, then swap</span><p>Privately look at one of your cards and one card from another player’s grid, swap those cards, then discard the drawn Queen.</p></div></li>
+<li class="power"><span class="rank word"><span class="sr">Drawn card </span>King</span><div class="powerBody"><span class="powerTag">Discard</span><p>Put the drawn King directly into the discard pile.</p></div></li>
+</ul>
+</section>
+
+<section class="panel" id="score">
+
+<section class="scoreView active" id="setupView">
+<div class="setup">
+<h2>Set up a game</h2>
+<p>Choose the number of players, then enter their names before starting the scorekeeper.</p>
+<label class="fieldLabel" for="playerCount">Number of players</label>
+<select class="playerCount" id="playerCount">
+<option value="2">2 players</option><option value="3">3 players</option><option value="4" selected>4 players</option><option value="5">5 players</option><option value="6">6 players</option><option value="7">7 players</option><option value="8">8 players</option>
+</select>
+<label class="fieldLabel">Player names</label>
+<div class="nameFields" id="nameFields"></div>
+<label class="fieldLabel" for="target">End score (optional)</label>
+<input class="targetInput" id="target" type="text" inputmode="numeric" autocomplete="off" placeholder="No limit">
+<div class="controls">
+<button class="btn save" id="start" type="button">Start scorekeeper</button>
+<button class="btn" id="cancelSetup" type="button" hidden>Back to game</button>
+</div>
+<p class="hint">With an end score, the game shows a banner when any player reaches it. The lowest total wins. If totals are tied, the player with more successful Kabbus wins. If that is also tied, fewer failed Kabbus wins. If players are still tied, play one more round.</p>
+</div>
+<details class="past" id="pastBox" hidden>
+<summary>Past games<span id="pastCount"></span></summary>
+<div class="tableWrap" id="pastTable"></div>
+<div class="controls" style="margin-top:10px"><button class="btn reset" id="clearPast" type="button">Clear past games</button></div>
+</details>
+</section>
+
+<section class="scoreView" id="boardView">
+<header class="top">
+<div><h1>Kabbu scorekeeper</h1><p>Enter each player's card total and pick who called Kabbu. A failed Kabbu gets +50 added by the app.</p></div>
+<div class="controls">
+<button class="btn save" id="save" type="button">Save round</button>
+<button class="btn" id="undo" type="button">Undo last round</button>
+<details class="more" id="more">
+<summary class="btn">More</summary>
+<div class="moreMenu">
+<button class="btn" id="share" type="button">Share</button>
+<button class="btn" id="finish" type="button">Finish game</button>
+<button class="btn" id="change" type="button">Change players</button>
+<button class="btn reset" id="reset" type="button">Reset game</button>
+</div>
+</details>
+</div>
+</header>
+<div class="banner" id="banner" role="status" hidden></div>
+<section class="scoreboard">
+<div class="players" id="players"></div>
+<div class="meta"><span id="roundLabel">Round 1</span><span id="leadLabel">Lowest total is leading</span></div>
+</section>
+<details class="history" id="historyBox">
+<summary>Round history<span id="histCount"></span></summary>
+<div class="tableWrap" id="histTable"></div>
+<p class="hint">Tap a score to fix a typo. ✓ = successful Kabbu. ✗ = failed Kabbu (+50 is in the total). Tap ○ to change who called.</p>
+</details>
+</section>
+
+</section>
+</main>
+<button class="fab" id="fab" type="button" aria-haspopup="dialog">Cards</button>
+<dialog class="sheet" id="cardsSheet" aria-labelledby="sheetTitle">
+<div class="sheetHead"><h2 id="sheetTitle">Card powers</h2><button class="btn" id="sheetClose" type="button">Close</button></div>
+<div id="sheetBody"></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'kabbu.v2';
+  var PENALTY = 50;
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  };
+  var INT = /^-?\d+$/;
+
+  // ---------- state ----------
+  // rounds: [{ scores: [raw card totals], caller: player index }]
+  function blank() { return { players: [], rounds: [], target: null, started: false, past: [] }; }
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.players) && Array.isArray(s.rounds)) {
+        var n = s.players.length;
+        var ok = s.rounds.every(function (r) {
+          return r && Array.isArray(r.scores) && r.scores.length === n &&
+                 r.scores.every(Number.isInteger) &&
+                 Number.isInteger(r.caller) && r.caller >= 0 && r.caller < n;
+        });
+        if (ok) {
+          var b = blank();
+          b.players = s.players.map(String);
+          b.rounds = s.rounds.map(function (r) { return { scores: r.scores.slice(), caller: r.caller }; });
+          b.target = Number.isInteger(s.target) && s.target > 0 ? s.target : null;
+          b.started = !!s.started && n >= 2;
+          b.past = Array.isArray(s.past) ? s.past.filter(function (p) { return p && typeof p === 'object'; }) : [];
+          return b;
+        }
+      }
+    } catch (e) {}
+    return blank();
+  }
+  var state = load();
+  var caller = null; // who called Kabbu in the round being entered
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  // ---------- rules ----------
+  // A Kabbu call succeeds when the caller has the unique lowest card total.
+  function callOk(r) {
+    var c = r.scores[r.caller];
+    return r.scores.every(function (s, i) { return i === r.caller || s > c; });
+  }
+  function effective(r) {
+    var ok = callOk(r);
+    return r.scores.map(function (s, i) { return i === r.caller && !ok ? s + PENALTY : s; });
+  }
+  function totals() {
+    var t = state.players.map(function () { return 0; });
+    state.rounds.forEach(function (r) { effective(r).forEach(function (s, i) { t[i] += s; }); });
+    return t;
+  }
+  function calls() {
+    var c = state.players.map(function () { return { ok: 0, fail: 0 }; });
+    state.rounds.forEach(function (r) { if (callOk(r)) c[r.caller].ok++; else c[r.caller].fail++; });
+    return c;
+  }
+  // Lowest total wins. Tie-break 1: more successful Kabbus. Tie-break 2: fewer failed Kabbus.
+  // If players are still tied after both, they play one more round.
+  function gameResult() {
+    var t = totals(), c = calls(), low = Math.min.apply(null, t), best = [], reasons = [];
+    t.forEach(function (x, i) { if (x === low) best.push(i); });
+    if (best.length > 1) {
+      var mo = Math.max.apply(null, best.map(function (i) { return c[i].ok; }));
+      var keep = best.filter(function (i) { return c[i].ok === mo; });
+      if (keep.length < best.length) {
+        var other = Math.max.apply(null, best.filter(function (i) { return c[i].ok !== mo; }).map(function (i) { return c[i].ok; }));
+        reasons.push(mo + ' successful ' + (mo === 1 ? 'Kabbu' : 'Kabbus') + ' vs ' + other);
+        best = keep;
+      }
+    }
+    if (best.length > 1) {
+      var mf = Math.min.apply(null, best.map(function (i) { return c[i].fail; }));
+      var keep2 = best.filter(function (i) { return c[i].fail === mf; });
+      if (keep2.length < best.length) {
+        var worse = Math.min.apply(null, best.filter(function (i) { return c[i].fail !== mf; }).map(function (i) { return c[i].fail; }));
+        reasons.push(mf + ' failed vs ' + worse);
+        best = keep2;
+      }
+    }
+    var names = best.map(function (i) { return state.players[i]; });
+    var why = reasons.join(', then ');
+    var tied = names.length > 1;
+    return {
+      low: low, idx: best, names: names, reason: why, tied: tied,
+      label: tied ? 'Still tied: ' + names.join(', ') : names[0] + (why ? ' (tie-break: ' + why + ')' : ''),
+      banner: tied
+        ? 'Still tied between ' + names.join(', ') + ' at ' + low + '. Play one more round.'
+        : names[0] + ' wins with ' + low + (why ? ' on tie-break (' + why + ')' : '') + '.'
+    };
+  }
+  function targetReached() {
+    return state.target !== null && state.rounds.length > 0 && Math.max.apply(null, totals()) >= state.target;
+  }
+
+  // ---------- views ----------
+  var tabs = document.querySelectorAll('.tab'), panels = document.querySelectorAll('.panel');
+  function showTab(name) {
+    tabs.forEach(function (b) {
+      var on = b.dataset.tab === name;
+      b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (p) { p.classList.toggle('active', p.id === name || p.id === name + 'Panel'); });
+    document.body.dataset.page = name;
+  }
+  tabs.forEach(function (btn) {
+    btn.onclick = function () {
+      showTab(btn.dataset.tab);
+      try { history.replaceState(null, '', btn.dataset.tab === 'cards' ? '#cards' : location.pathname + location.search); } catch (e) {}
+    };
+  });
+  var countEl = $('#playerCount'), nameFields = $('#nameFields'), playersEl = $('#players');
+  function setView(v) {
+    document.body.dataset.view = v;
+    $('#setupView').classList.toggle('active', v === 'setup');
+    $('#boardView').classList.toggle('active', v === 'board');
+  }
+  var toastTimer;
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2200);
+  }
+  function closeMore() { $('#more').open = false; }
+
+  // ---------- setup ----------
+  function makeNameFields(values) {
+    var old = values || Array.prototype.map.call(nameFields.querySelectorAll('input'), function (x) { return x.value; });
+    nameFields.textContent = '';
+    for (var i = 0; i < +countEl.value; i++) {
+      var inp = document.createElement('input');
+      inp.type = 'text'; inp.maxLength = 30; inp.value = old[i] || '';
+      inp.placeholder = 'Player ' + (i + 1);
+      inp.setAttribute('aria-label', 'Name for player ' + (i + 1));
+      nameFields.appendChild(inp);
+    }
+  }
+  function start() {
+    var targetEl = $('#target'), tv = targetEl.value.trim(), target = null;
+    if (tv !== '') {
+      target = Number(tv);
+      var bad = !(INT.test(tv) && target > 0);
+      targetEl.classList.toggle('invalid', bad);
+      if (bad) return;
+    } else { targetEl.classList.remove('invalid'); }
+    if (state.started && state.rounds.length &&
+        !confirm('Starting again clears the scores of the current game. Continue?')) return;
+    state.players = Array.prototype.map.call(nameFields.querySelectorAll('input'), function (el, i) {
+      return el.value.trim() || 'Player ' + (i + 1);
+    });
+    state.rounds = []; state.target = target; state.started = true;
+    persist(); setView('board'); renderCards();
+  }
+  function openSetup() {
+    countEl.value = String(state.players.length || 4);
+    makeNameFields(state.players);
+    $('#target').value = state.target === null ? '' : String(state.target);
+    $('#target').classList.remove('invalid');
+    $('#cancelSetup').hidden = !state.started;
+    renderPast();
+    setView('setup');
+  }
+
+  // ---------- board ----------
+  function renderCards() {
+    caller = null;
+    playersEl.innerHTML = state.players.map(function (p, i) {
+      return '<article class="player">' +
+        '<label for="name-' + i + '">Player ' + (i + 1) + '</label>' +
+        '<input class="name" id="name-' + i + '" data-i="' + i + '" maxlength="30" value="' + esc(p) + '">' +
+        '<label for="score-' + i + '" style="margin-top:12px">Card total</label>' +
+        '<input class="score" id="score-' + i + '" data-i="' + i + '" type="text" inputmode="text" autocomplete="off" value="0" aria-label="' + esc(p) + ' card total. Negative scores allowed.">' +
+        '<div class="quick">' +
+        '<button type="button" class="chip" data-act="sign" data-i="' + i + '" aria-label="Flip sign">±</button>' +
+        '<button type="button" class="chip" data-act="pen" data-v="30" data-i="' + i + '" aria-label="Add 30 point penalty">+30</button>' +
+        '</div>' +
+        '<button type="button" class="chip callBtn" id="call-' + i + '" data-act="call" data-i="' + i + '" aria-pressed="false">Called Kabbu</button>' +
+        '<div class="total" id="total-' + i + '"><span>Running total</span><strong>0</strong><small></small></div>' +
+        '</article>';
+    }).join('');
+    updateLive();
+  }
+  function updateLive() {
+    var t = totals(), c = calls(), n = state.rounds.length;
+    var lead = n > 0 ? gameResult().idx : [];
+    state.players.forEach(function (_, i) {
+      var el = $('#total-' + i); if (!el) return;
+      el.classList.toggle('leading', lead.indexOf(i) >= 0);
+      el.querySelector('strong').textContent = t[i];
+      el.querySelector('small').textContent = 'Kabbu calls: ' + c[i].ok + ' ✓  ' + c[i].fail + ' ✗';
+      var cb = $('#call-' + i);
+      if (cb) { cb.setAttribute('aria-pressed', caller === i ? 'true' : 'false'); cb.textContent = caller === i ? '✓ Called Kabbu' : 'Called Kabbu'; }
+    });
+    $('#roundLabel').textContent = 'Round ' + (n + 1);
+    $('#leadLabel').textContent = state.target === null
+      ? 'Lowest total is leading'
+      : 'Lowest total is leading · ends at ' + state.target;
+    $('#undo').disabled = n === 0;
+    $('#finish').disabled = n === 0;
+    $('#share').disabled = n === 0;
+    var banner = $('#banner');
+    if (targetReached()) {
+      var r = gameResult();
+      banner.textContent = 'End score reached. ' + r.banner;
+      banner.classList.toggle('again', r.tied);
+      banner.hidden = false;
+    } else { banner.hidden = true; }
+    renderHistory();
+  }
+  function renderHistory() {
+    var n = state.rounds.length;
+    $('#histCount').textContent = n ? '(' + n + ')' : '(none yet)';
+    if (!n) { $('#histTable').innerHTML = '<p class="hint">No rounds saved yet.</p>'; return; }
+    var t = totals(), c = calls();
+    var head = '<tr><th scope="col">Round</th>' + state.players.map(function (p) {
+      return '<th scope="col">' + esc(p) + '</th>';
+    }).join('') + '</tr>';
+    var rows = '';
+    for (var ri = n - 1; ri >= 0; ri--) {
+      var r = state.rounds[ri], ok = callOk(r);
+      rows += '<tr><th scope="row">' + (ri + 1) + '</th>' + r.scores.map(function (s, pi) {
+        var isC = pi === r.caller, nm = esc(state.players[pi]);
+        var mark = isC ? (ok ? '✓' : '✗+' + PENALTY) : '○';
+        var label = isC ? 'Round ' + (ri + 1) + ': ' + nm + ' called Kabbu, ' + (ok ? 'successful' : 'failed')
+                        : 'Round ' + (ri + 1) + ': set ' + nm + ' as the caller';
+        return '<td class="' + (isC ? (ok ? 'cok' : 'cbad') : '') + '">' +
+          '<input class="cell" data-r="' + ri + '" data-p="' + pi + '" value="' + s + '" inputmode="text" autocomplete="off" aria-label="Round ' + (ri + 1) + ', ' + nm + ' card total">' +
+          '<button type="button" class="mk" data-act="setcaller" data-r="' + ri + '" data-p="' + pi + '" aria-label="' + label + '">' + mark + '</button></td>';
+      }).join('') + '</tr>';
+    }
+    var foot = '<tr><th scope="row">Total</th>' + t.map(function (x) { return '<td>' + x + '</td>'; }).join('') + '</tr>' +
+               '<tr><th scope="row">Kabbus</th>' + c.map(function (x) { return '<td>' + x.ok + '✓ ' + x.fail + '✗</td>'; }).join('') + '</tr>';
+    $('#histTable').innerHTML = '<table class="hist"><thead>' + head + '</thead><tbody>' + rows + '</tbody><tfoot>' + foot + '</tfoot></table>';
+  }
+  function save() {
+    var bad = false;
+    var scores = state.players.map(function (_, i) {
+      var el = $('#score-' + i), v = el.value.trim(), ok = INT.test(v);
+      el.classList.toggle('invalid', !ok);
+      if (!ok) bad = true;
+      return ok ? Number(v) : NaN;
+    });
+    if (bad) return;
+    if (caller === null) {
+      state.players.forEach(function (_, i) { $('#call-' + i).classList.add('need'); });
+      toast('Pick who called Kabbu');
+      return;
+    }
+    var round = { scores: scores, caller: caller };
+    var ok = callOk(round);
+    state.rounds.push(round);
+    persist(); renderCards();
+    toast(state.players[round.caller] + (ok ? ': successful Kabbu' : ': failed Kabbu, +' + PENALTY));
+    var first = $('#score-0'); if (first) first.select();
+  }
+  function undo() {
+    if (!state.rounds.length) return;
+    state.rounds.pop(); persist(); renderCards();
+    toast('Last round removed');
+  }
+  function resetGame() {
+    closeMore();
+    if (state.rounds.length && !confirm('Clear all scores for this game? This cannot be undone.')) return;
+    state.rounds = []; persist(); renderCards();
+  }
+  function finishGame() {
+    closeMore();
+    if (!state.rounds.length) return;
+    if (!confirm('Finish this game and save it to Past games?')) return;
+    var t = totals(), c = calls(), r = gameResult();
+    state.past.unshift({
+      date: new Date().toLocaleDateString(),
+      rounds: state.rounds.length,
+      players: state.players.slice(), totals: t,
+      ok: c.map(function (x) { return x.ok; }), fail: c.map(function (x) { return x.fail; }),
+      winner: r.label
+    });
+    state.past = state.past.slice(0, 30);
+    state.rounds = []; state.started = false;
+    persist(); openSetup();
+  }
+  function shareText() {
+    var t = totals(), c = calls(), r = gameResult();
+    return 'Kabbu after ' + state.rounds.length + ' round' + (state.rounds.length === 1 ? '' : 's') + '\n' +
+      state.players.map(function (p, i) {
+        return p + ': ' + t[i] + ' (' + c[i].ok + ' ✓ ' + c[i].fail + ' ✗)';
+      }).join('\n') + '\nLeading: ' + r.label;
+  }
+  function share() {
+    closeMore();
+    if (!state.rounds.length) return;
+    var text = shareText();
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Copied to clipboard'); },
+        function () { toast('Could not copy'); });
+    } else { toast('Sharing is not available here'); }
+  }
+  function renderPast() {
+    var box = $('#pastBox'), n = state.past.length;
+    box.hidden = n === 0;
+    $('#pastCount').textContent = n ? '(' + n + ')' : '';
+    if (!n) return;
+    $('#pastTable').innerHTML = '<table class="pastTable"><thead><tr><th>Date</th><th>Rounds</th><th>Totals (Kabbus ✓ ✗)</th><th>Winner</th></tr></thead><tbody>' +
+      state.past.map(function (g) {
+        var line = (g.players || []).map(function (p, i) {
+          var k = g.ok && g.fail ? ' (' + esc(g.ok[i]) + '✓ ' + esc(g.fail[i]) + '✗)' : '';
+          return esc(p) + ' ' + esc((g.totals || [])[i]) + k;
+        }).join(', ');
+        return '<tr><td>' + esc(g.date) + '</td><td>' + esc(g.rounds) + '</td><td>' + line + '</td><td>' + esc(g.winner) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  // ---------- events ----------
+  countEl.onchange = function () { makeNameFields(); };
+  $('#start').onclick = start;
+  $('#cancelSetup').onclick = function () { setView('board'); };
+  $('#save').onclick = save;
+  $('#undo').onclick = undo;
+  $('#share').onclick = share;
+  $('#finish').onclick = finishGame;
+  $('#change').onclick = function () { closeMore(); openSetup(); };
+  $('#reset').onclick = resetGame;
+  $('#clearPast').onclick = function () {
+    if (!confirm('Delete all past games?')) return;
+    state.past = []; persist(); renderPast();
+  };
+  document.addEventListener('click', function (e) {
+    var m = $('#more');
+    if (m.open && !m.contains(e.target)) m.open = false;
+  });
+
+  playersEl.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act]'); if (!b) return;
+    var i = +b.dataset.i;
+    if (b.dataset.act === 'call') {
+      caller = caller === i ? null : i;
+      state.players.forEach(function (_, k) { $('#call-' + k).classList.remove('need'); });
+      updateLive();
+      return;
+    }
+    var el = $('#score-' + i), v = el.value.trim(), n = INT.test(v) ? Number(v) : NaN;
+    if (b.dataset.act === 'sign') {
+      el.value = Number.isNaN(n) ? '-' : String(-n);
+    } else {
+      el.value = String((Number.isNaN(n) ? 0 : n) + Number(b.dataset.v));
+    }
+    el.classList.remove('invalid'); el.focus();
+  });
+  playersEl.addEventListener('change', function (e) {
+    if (!e.target.classList.contains('name')) return;
+    var i = +e.target.dataset.i;
+    state.players[i] = e.target.value.trim() || 'Player ' + (i + 1);
+    e.target.value = state.players[i];
+    $('#score-' + i).setAttribute('aria-label', state.players[i] + ' card total. Negative scores allowed.');
+    persist(); updateLive();
+  });
+  playersEl.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target.classList.contains('score')) return;
+    e.preventDefault();
+    var next = $('#score-' + (+e.target.dataset.i + 1));
+    if (next) { next.focus(); next.select(); } else { save(); }
+  });
+  $('#histTable').addEventListener('change', function (e) {
+    var el = e.target; if (!el.classList.contains('cell')) return;
+    var r = +el.dataset.r, p = +el.dataset.p, v = el.value.trim();
+    if (!INT.test(v)) {
+      el.value = state.rounds[r].scores[p]; el.classList.add('invalid');
+      toast('Use a whole number');
+      return;
+    }
+    state.rounds[r].scores[p] = Number(v);
+    persist(); updateLive();
+  });
+  $('#histTable').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-act="setcaller"]'); if (!b) return;
+    var r = +b.dataset.r, p = +b.dataset.p;
+    if (state.rounds[r].caller === p) return;
+    state.rounds[r].caller = p;
+    persist(); updateLive();
+  });
+
+  // ---------- card powers sheet ----------
+  var sheet = $('#cardsSheet'), listCopy = $('#powerList').cloneNode(true);
+  listCopy.removeAttribute('id');
+  $('#sheetBody').appendChild(listCopy);
+  $('#fab').onclick = function () { if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', ''); };
+  $('#sheetClose').onclick = function () { sheet.close(); };
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
+
+  // ---------- init ----------
+  makeNameFields();
+  if (state.started) { setView('board'); renderCards(); } else { openSetup(); }
+
+  if (location.hash === '#cards') showTab('cards');
+
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
